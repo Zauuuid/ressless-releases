@@ -337,6 +337,28 @@ describe("V2 Smoked-Glass Experience (Live Data, Zero Mock)", () => {
     });
   });
 
+  it("switches between dark and light from settings", () => {
+    const onChangeColorMode = vi.fn();
+    render(
+      <V2SettingsView
+        copy={enMessages}
+        locale="en"
+        appVersion="0.1.0"
+        colorMode="dark"
+        onChangeColorMode={onChangeColorMode}
+        backdropMotion
+        onChangeBackdropMotion={vi.fn()}
+        onToggleLocale={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Dark" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Light" }));
+    expect(onChangeColorMode).toHaveBeenCalledWith("light");
+  });
+
   it("saves Apify, HikerAPI, and displays Apify Quota and Request Ledger in V2SettingsView", async () => {
     vi.spyOn(desktopApi, "getProviderApiKeyStatus").mockResolvedValue({
       hikerapiConfigured: false,
@@ -374,6 +396,10 @@ describe("V2 Smoked-Glass Experience (Live Data, Zero Mock)", () => {
         appVersion="0.1.0"
         dbSchemaVersion={3}
         initialTab="api-keys"
+        colorMode="dark"
+        onChangeColorMode={vi.fn()}
+        backdropMotion
+        onChangeBackdropMotion={vi.fn()}
         onToggleLocale={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -799,6 +825,10 @@ describe("V2 Smoked-Glass Experience (Live Data, Zero Mock)", () => {
         appVersion="0.2.0"
         dbSchemaVersion={4}
         initialTab="updates"
+        colorMode="dark"
+        onChangeColorMode={vi.fn()}
+        backdropMotion
+        onChangeBackdropMotion={vi.fn()}
         onToggleLocale={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -813,6 +843,14 @@ describe("V2 Smoked-Glass Experience (Live Data, Zero Mock)", () => {
       expect(screen.getByText("Highlights")).toBeTruthy();
     });
     expect(screen.queryByText("Already installed")).toBeNull();
+    expect(screen.getByRole("link", { name: "Docs" })).toHaveProperty(
+      "href",
+      "https://github.com/Zauuuid/ressless-releases#readme",
+    );
+    expect(screen.getByRole("link", { name: "Support" })).toHaveProperty(
+      "href",
+      "https://discord.com/users/429005656457084956",
+    );
     expect(container.textContent).not.toContain("##");
     expect(container.textContent).not.toContain("**");
     expect(screen.queryByPlaceholderText(/ghp_/)).toBeNull();

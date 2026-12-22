@@ -86,7 +86,7 @@ export function InvestigationModeView({
       data-testid="v2-select-mode"
     >
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-80 opacity-80 [mask-image:linear-gradient(#000,transparent)]"
+        className="v2-wash pointer-events-none absolute inset-x-0 top-0 h-80 [mask-image:linear-gradient(#000,transparent)]"
         style={{ backgroundColor: profile.avatarTint }}
         aria-hidden="true"
       />

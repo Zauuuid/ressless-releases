@@ -529,6 +529,7 @@ html[lang="en"] .type-section-title {
  * content (dialogs, menus) must carry `.v2-theme` too.
  * ============================================================================ */
 .v2-theme {
+  color-scheme: dark;
   --frame-rgb: 0, 0, 0;
   --surface-panel: #0b0b0d;
   --surface-card: #151517;
@@ -583,6 +584,40 @@ html[lang="en"] .type-section-title {
   --text-xs--line-height: 1.5;
 }
 
+/* Light mode follows `data-color-mode` on <html>, so portalled dialogs switch too */
+[data-color-mode="light"] .v2-theme {
+  color-scheme: light;
+  --frame-rgb: 224, 230, 240;
+  --surface-panel: #f7f9fc;
+  --surface-card: #ffffff;
+  --surface-raised: #ebeff6;
+  --surface-hover: #dfe6f1;
+
+  --foreground: #10141d;
+  --muted-foreground: #4a5364;
+  --primary: #1f5fd0;
+  --primary-hover: #194fb5;
+  --primary-foreground: #ffffff;
+  --ring: #1f5fd0;
+  --ice: #1a4fae;
+  --success: #1f5fd0;
+  --warn: #7a4f00;
+  --danger: #b3261e;
+  --destructive: #c0302a;
+  --accent-glow: rgba(31, 95, 208, 0.22);
+
+  --border: rgba(16, 32, 72, 0.1);
+  --border-strong: rgba(16, 32, 72, 0.22);
+  --scrim-bg: rgba(30, 42, 66, 0.38);
+  --modal-bg: #ffffff;
+
+  --chart-1: #1f5fd0;
+  --chart-2: #5b8fe0;
+  --chart-3: #174397;
+  --chart-4: #4a5364;
+  --chart-5: #8a93a5;
+}
+
 /* Bundled fonts only: the app's CSP blocks remote ones. Latin faces come
  * first and carry no Arabic, so each script lands on its own face. */
 html[lang] .v2-theme,
@@ -611,6 +646,11 @@ html[lang] .v2-theme .font-display {
     --muted-foreground: #d6d6dc;
     --border: rgba(255, 255, 255, 0.34);
     --border-strong: rgba(255, 255, 255, 0.55);
+  }
+  [data-color-mode="light"] .v2-theme {
+    --muted-foreground: #2b3240;
+    --border: rgba(16, 32, 72, 0.4);
+    --border-strong: rgba(16, 32, 72, 0.6);
   }
   .v2-theme [data-variant],
   .v2-theme input:not(:focus, [data-error="true"]) {
@@ -660,6 +700,26 @@ html[lang] .v2-theme .font-display {
     border-radius: var(--radius-xl);
   }
 
+  [data-color-mode="light"] .v2-inset {
+    --input: #ffffff;
+    --fill: #ffffff;
+    --fill-strong: #dfe6f1;
+    --secondary: #ffffff;
+  }
+
+  /* The profile's own colour behind its header */
+  .v2-wash {
+    opacity: 0.8;
+  }
+  [data-color-mode="light"] .v2-wash {
+    opacity: 0.24;
+  }
+
+  /* Turns the official blue into Ink, the mark's approved colour on white */
+  [data-color-mode="light"] .v2-mark {
+    filter: brightness(0.545) saturate(2.5);
+  }
+
   /* Selected */
   .v2-tint {
     background: color-mix(in srgb, var(--primary) 13%, var(--surface-raised));
@@ -682,6 +742,8 @@ html[lang] .v2-theme .font-display {
 
   /* Artwork for a profile without a photo: its tint, lit, under a halftone */
   .v2-cover {
+    /* Tints are dark in both modes */
+    --foreground: #f4f4f6;
     background-image:
       radial-gradient(rgba(255, 255, 255, 0.13) 1.1px, transparent 1.5px),
       radial-gradient(
@@ -694,6 +756,102 @@ html[lang] .v2-theme .font-display {
       8px 8px,
       auto,
       auto;
+  }
+
+  /* Home page: liquid, then the letter, then clear glass over everything */
+  .v2-liquid {
+    --liquid: #4d86ee;
+    --liquid-blend: multiply;
+    --liquid-opacity: 0.34;
+    --letter: #cfe2ff;
+    --letter-opacity: 0.17;
+    --scrim: rgba(7, 10, 20, 0.42);
+    --rim-lit: rgba(255, 255, 255, 0.95);
+    --rim-dim: rgba(255, 255, 255, 0.1);
+    --rim-glow: rgba(200, 224, 255, 0.5);
+    --rim-inner: rgba(170, 205, 255, 0.35);
+    --sheen-start: rgba(255, 255, 255, 0.07);
+    --sheen-end: rgba(125, 176, 255, 0.08);
+    border-radius: var(--radius-2xl);
+  }
+  [data-color-mode="light"] .v2-liquid {
+    --liquid: #8db6ff;
+    --liquid-blend: screen;
+    --liquid-opacity: 0.95;
+    --letter: #1f5fd0;
+    --letter-opacity: 0.2;
+    --scrim: rgba(255, 255, 255, 0.45);
+    --rim-lit: #ffffff;
+    --rim-dim: rgba(255, 255, 255, 0.45);
+    --rim-glow: rgba(255, 255, 255, 0.95);
+    --rim-inner: rgba(255, 255, 255, 0.95);
+    --sheen-start: rgba(255, 255, 255, 0.4);
+    --sheen-end: rgba(255, 255, 255, 0.4);
+  }
+  .v2-liquid-scene {
+    background: var(--surface-panel);
+  }
+  .v2-liquid-flow {
+    isolation: isolate;
+    background: var(--liquid);
+    opacity: var(--liquid-opacity);
+    filter: blur(3px);
+  }
+  /* The shader isolates its canvas, so its wrapper has to do the blending */
+  .v2-liquid-flow > div {
+    mix-blend-mode: var(--liquid-blend);
+  }
+  .v2-liquid-letter {
+    color: var(--letter);
+    opacity: var(--letter-opacity);
+  }
+  .v2-liquid-scrim {
+    background: radial-gradient(closest-side, var(--scrim), transparent);
+  }
+  .v2-liquid-glass {
+    border-radius: inherit;
+    background: linear-gradient(
+      160deg,
+      var(--sheen-start),
+      transparent 30%,
+      transparent 75%,
+      var(--sheen-end)
+    );
+    box-shadow:
+      inset 0 0 22px -4px var(--rim-inner),
+      inset 7px 7px 16px -9px var(--rim-glow),
+      inset -7px -7px 16px -9px var(--rim-glow);
+  }
+  .v2-liquid-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1.2px;
+    border-radius: inherit;
+    background: conic-gradient(
+      from 315deg,
+      var(--rim-lit),
+      var(--rim-dim) 14% 36%,
+      var(--rim-lit) 50%,
+      var(--rim-dim) 64% 86%,
+      var(--rim-lit)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  /* Stays on with reduced transparency: it is opaque and never shows the desktop */
+  @media (prefers-contrast: more) {
+    .v2-liquid {
+      display: none;
+    }
+  }
+  /* Small text sits on moving colour here, so it steps up in contrast */
+  .v2-on-liquid {
+    --muted-foreground: #c3c7d2;
+  }
+  [data-color-mode="light"] .v2-on-liquid {
+    --muted-foreground: #3b4456;
   }
 
   .v2-progress-indeterminate {
@@ -729,66 +887,9 @@ html[lang] .v2-theme .font-display {
   }
 }
 
-/* Pure GPU-composited animations for Layer 2 (zero main-thread jank) */
-@keyframes v2-drift-x {
-  0%,
-  100% {
-    transform: translate3d(-34px, 0, 0);
-  }
-  50% {
-    transform: translate3d(38px, 0, 0);
-  }
-}
-
-@keyframes v2-drift-y {
-  0%,
-  100% {
-    transform: translate3d(0, -24px, 0);
-  }
-  50% {
-    transform: translate3d(0, 28px, 0);
-  }
-}
-
-@keyframes v2-drift-rot {
-  0%,
-  100% {
-    transform: rotate(-3.5deg) scale(0.97);
-  }
-  50% {
-    transform: rotate(4deg) scale(1.03);
-  }
-}
-
-.v2-gpu-drift-x {
-  will-change: transform;
-  animation: v2-drift-x 37s ease-in-out infinite;
-}
-
-.v2-gpu-drift-y {
-  will-change: transform;
-  animation: v2-drift-y 29s ease-in-out infinite;
-}
-
-.v2-gpu-drift-rot {
-  will-change: transform;
-  animation: v2-drift-rot 43s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .v2-gpu-drift-x,
-  .v2-gpu-drift-y,
-  .v2-gpu-drift-rot {
-    animation: none !important;
-  }
   .v2-progress-indeterminate {
     width: 100%;
     animation: v2-fade 1.2s ease-in-out infinite alternate;
   }
-}
-
-[data-reduced-motion="true"] .v2-gpu-drift-x,
-[data-reduced-motion="true"] .v2-gpu-drift-y,
-[data-reduced-motion="true"] .v2-gpu-drift-rot {
-  animation: none;
 }

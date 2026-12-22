@@ -53,7 +53,7 @@ export function V2Titlebar({ copy, stepLabel }: V2TitlebarProps) {
             type="button"
             onClick={() => void getCurrentWindow().close()}
             aria-label={copy.windowControls.closeLabel}
-            className={`${controlClass} hover:bg-[var(--destructive)]`}
+            className={`${controlClass} hover:bg-[var(--destructive)] hover:text-white!`}
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

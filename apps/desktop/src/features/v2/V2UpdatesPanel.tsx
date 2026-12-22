@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, Download, RefreshCw } from "lucide-react";
-import type { SupportedLocale } from "../../config/app.config";
+import { appConfig, type SupportedLocale } from "../../config/app.config";
 import { formatLocalizedDate } from "../../i18n";
 import {
   desktopApi,
+  pickNewerReleases,
   type GithubReleaseDto,
   type UpdateProgressDto,
 } from "../../shared/api/desktopApi";
@@ -45,7 +46,7 @@ export function V2UpdatesPanel({
     setUpdatesNotice(null);
     try {
       const list = await desktopApi.checkGithubReleases(
-        "Zauuuid/ressless-releases",
+        appConfig.releasesRepo,
         appVersion,
       );
       setReleases(list);
@@ -117,9 +118,7 @@ export function V2UpdatesPanel({
     }
   };
 
-  const newerReleases = (releases ?? []).filter(
-    (r) => r.isNewer && !r.isCurrent && !r.prerelease,
-  );
+  const newerReleases = pickNewerReleases(releases ?? []);
   const olderReleases = (releases ?? []).filter(
     (r) => !r.isNewer && !r.isCurrent,
   );

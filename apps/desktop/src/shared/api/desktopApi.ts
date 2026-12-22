@@ -479,6 +479,10 @@ export interface GithubReleaseDto {
   expectedSha256?: string | null;
 }
 
+/** Stable releases newer than the installed one, newest first. */
+export const pickNewerReleases = (releases: GithubReleaseDto[]) =>
+  releases.filter((r) => r.isNewer && !r.isCurrent && !r.prerelease);
+
 export interface UpdateProgressDto {
   stage: "downloading" | "verifying" | "installing" | "relaunching" | string;
   tagName: string | null;

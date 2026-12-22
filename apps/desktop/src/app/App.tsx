@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { MotionConfig } from "framer-motion";
+import { MotionConfig, useReducedMotion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { version as packageVersion } from "../../package.json";
 import { appConfig, type SupportedLocale } from "../config/app.config";
@@ -19,7 +19,10 @@ import {
   V2GlassExperience,
   type SyncedV2InvestigationResult,
 } from "../features/v2/V2GlassExperience";
-import { V2SettingsView } from "../features/v2/V2SettingsView";
+import {
+  V2SettingsView,
+  type SettingsTab,
+} from "../features/v2/V2SettingsView";
 import { V2Titlebar } from "../features/v2/V2Titlebar";
 import { V2Notice } from "../features/v2/V2Ui";
 import type { V2SocialAccount } from "../features/v2/v2Types";
@@ -27,6 +30,7 @@ import { messages } from "../i18n";
 import {
   desktopApi,
   isTauriRuntime,
+  pickNewerReleases,
   type AccountDto,
   type AppHealth,
   type AuditEventDto,
@@ -38,6 +42,7 @@ import {
   type TimelineEntryDto,
 } from "../shared/api/desktopApi";
 import { Ltr } from "../shared/ui/Bidi";
+import { Button } from "../shared/ui/Button";
 import { IconRail, type NavSection } from "../shared/ui/IconRail";
 import { LiquidWaterBackdrop } from "../shared/ui/LiquidWaterBackdrop";
 import { SkeletonCard } from "../shared/ui/SkeletonCard";
@@ -59,9 +64,10 @@ export function App({ initialExperience }: AppProps = {}) {
     (import.meta.env.MODE === "test" ? "classic" : "v2-glass");
   const [experienceMode] = useState<ExperienceMode>(defaultExperience);
   const [v2SettingsOpen, setV2SettingsOpen] = useState<boolean>(false);
-  const [v2SettingsTab, setV2SettingsTab] = useState<
-    "general" | "api-keys" | "updates" | "storage" | "about"
-  >("general");
+  const [v2SettingsTab, setV2SettingsTab] = useState<SettingsTab>("general");
+  const [newerVersion, setNewerVersion] = useState<string>();
+  // Skipping is never saved, so the reminder returns on the next launch
+  const [updateSkipped, setUpdateSkipped] = useState(false);
   const [v2StepLabel, setV2StepLabel] = useState<string>("");
   const [initError, setInitError] = useState<string | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -80,6 +86,13 @@ export function App({ initialExperience }: AppProps = {}) {
     brandConfig.typography.defaultScale,
   );
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const systemReducedMotion = useReducedMotion();
+  // null follows the system until the user picks
+  const [savedBackdropMotion, setSavedBackdropMotion] = useState<
+    boolean | null
+  >(null);
+  const backdropMotion =
+    savedBackdropMotion ?? !(reducedMotion || systemReducedMotion);
 
   const [investigations, setInvestigations] = useState<InvestigationDto[]>([]);
   const [selectedInvestigation, setSelectedInvestigation] =
@@ -103,6 +116,22 @@ export function App({ initialExperience }: AppProps = {}) {
   const activePreset = themePresets[themeId];
 
   useScrollReveal(stageRef, `${activeSection}-${isLoading}`, reducedMotion);
+
+  const installedVersion = health?.version ?? packageVersion;
+  useEffect(() => {
+    if (experienceMode !== "v2-glass" || isLoading) return;
+    desktopApi
+      .checkGithubReleases(appConfig.releasesRepo, installedVersion)
+      .then((list) => setNewerVersion(pickNewerReleases(list)[0]?.tagName))
+      // Offline at launch is normal; the updates page reports its own errors
+      .catch(() => undefined);
+  }, [experienceMode, isLoading, installedVersion]);
+
+  const openV2Settings = (tab: SettingsTab) => {
+    if (tab === "updates") setUpdateSkipped(true);
+    setV2SettingsTab(tab);
+    setV2SettingsOpen(true);
+  };
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -262,6 +291,7 @@ export function App({ initialExperience }: AppProps = {}) {
         savedScale,
         savedOpacity,
         savedMotion,
+        savedBackdrop,
       ] = await Promise.all([
         desktopApi.appHealth(),
         desktopApi.listInvestigations(),
@@ -270,6 +300,7 @@ export function App({ initialExperience }: AppProps = {}) {
         desktopApi.getAppSetting("ui.textScale").catch(() => null),
         desktopApi.getAppSetting("ui.windowOpacity").catch(() => null),
         desktopApi.getAppSetting("ui.reducedMotion").catch(() => null),
+        desktopApi.getAppSetting("ui.backdropMotion").catch(() => null),
       ]);
       if (savedLocale === "ar" || savedLocale === "en") setLocale(savedLocale);
       if (savedTheme === "ressless-dark" || savedTheme === "ressless-light") {
@@ -285,6 +316,9 @@ export function App({ initialExperience }: AppProps = {}) {
       }
       if (savedMotion === "true" || savedMotion === "false") {
         setReducedMotion(savedMotion === "true");
+      }
+      if (savedBackdrop === "true" || savedBackdrop === "false") {
+        setSavedBackdropMotion(savedBackdrop === "true");
       }
       setHealth(h);
       setInvestigations(invs);
@@ -534,7 +568,6 @@ export function App({ initialExperience }: AppProps = {}) {
         <div
           className="workstation v2-theme v2-black-base relative flex h-screen w-screen flex-col overflow-hidden text-[var(--foreground)]"
           dir={copy.dir}
-          data-color-mode="dark"
           data-reduced-motion={reducedMotion ? "true" : "false"}
         >
           <V2Titlebar copy={copy} stepLabel={v2StepLabel} />
@@ -551,11 +584,43 @@ export function App({ initialExperience }: AppProps = {}) {
             </div>
           )}
 
+          {/* The step label is empty while the splash is showing */}
+          {newerVersion && !updateSkipped && !globalError && v2StepLabel && (
+            <div className="fixed inset-x-0 bottom-4 z-[var(--z-sticky)] mx-auto w-[min(92vw,520px)] rounded-xl bg-[var(--modal-bg)] shadow-[var(--elevation-4)]">
+              <V2Notice
+                actions={
+                  <>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => openV2Settings("updates")}
+                    >
+                      {locale === "ar" ? "تحديث" : "Update"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setUpdateSkipped(true)}
+                    >
+                      {locale === "ar" ? "تخطي" : "Skip"}
+                    </Button>
+                  </>
+                }
+              >
+                {locale === "ar"
+                  ? "فيه تحديث جديد متاح: "
+                  : "A new update is available: "}
+                <Ltr>{newerVersion}</Ltr>
+              </V2Notice>
+            </div>
+          )}
+
           <main className="relative z-[var(--z-base)] min-h-0 flex-1 overflow-hidden">
             <V2GlassExperience
               copy={copy}
               locale={locale}
               reducedMotion={reducedMotion}
+              backdropMotion={backdropMotion}
               isReady={!isLoading && (Boolean(health) || !inTauri)}
               initError={initError}
               onRetryInit={() => void runStartupInit()}
@@ -567,18 +632,9 @@ export function App({ initialExperience }: AppProps = {}) {
                   // ignore if already removed in local store
                 }
               }}
-              onOpenApiSettings={() => {
-                setV2SettingsTab("api-keys");
-                setV2SettingsOpen(true);
-              }}
-              onOpenSettings={() => {
-                setV2SettingsTab("general");
-                setV2SettingsOpen(true);
-              }}
-              onOpenUpdates={() => {
-                setV2SettingsTab("updates");
-                setV2SettingsOpen(true);
-              }}
+              onOpenApiSettings={() => openV2Settings("api-keys")}
+              onOpenSettings={() => openV2Settings("general")}
+              onOpenUpdates={() => openV2Settings("updates")}
               onToggleLocale={toggleLocale}
               onStepLabelChange={setV2StepLabel}
             />
@@ -590,14 +646,28 @@ export function App({ initialExperience }: AppProps = {}) {
             ariaLabel={copy.nav.settings}
             size="xl"
             scopeClassName="v2-theme"
-            className="rounded-2xl border-0 bg-black p-2"
+            className="rounded-2xl border-0 bg-[rgb(var(--frame-rgb))] p-2"
           >
             <V2SettingsView
               copy={copy}
               locale={locale}
-              appVersion={health?.version ?? packageVersion}
+              appVersion={installedVersion}
               dbSchemaVersion={health?.dbSchemaVersion}
               initialTab={v2SettingsTab}
+              newerVersion={newerVersion}
+              colorMode={activePreset.mode}
+              onChangeColorMode={(mode) =>
+                setThemeId(
+                  mode === "light" ? "ressless-light" : "ressless-dark",
+                )
+              }
+              backdropMotion={backdropMotion}
+              onChangeBackdropMotion={(on) => {
+                setSavedBackdropMotion(on);
+                void desktopApi
+                  .setAppSetting("ui.backdropMotion", String(on))
+                  .catch(() => {});
+              }}
               onToggleLocale={toggleLocale}
               onClose={() => setV2SettingsOpen(false)}
             />

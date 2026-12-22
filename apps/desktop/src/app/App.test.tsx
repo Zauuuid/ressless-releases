@@ -1,11 +1,54 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { desktopApi } from "../shared/api/desktopApi";
 import App from "./App";
 
 describe("App", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    vi.restoreAllMocks();
   });
+
+  it("offers a new release on every launch until it is installed, and can be skipped", async () => {
+    vi.spyOn(desktopApi, "checkGithubReleases").mockResolvedValue([
+      {
+        tagName: "v9.9.9",
+        name: "v9.9.9",
+        body: "",
+        publishedAt: "2026-12-25T10:00:00Z",
+        prerelease: false,
+        isNewer: true,
+        isCurrent: false,
+        installerName: null,
+        installerUrl: null,
+        installerSizeBytes: null,
+      },
+    ]);
+    const launch = () => render(<App initialExperience="v2-glass" />);
+    // The splash has its own skip button, so wait for the reminder first
+    const reminder = () =>
+      screen.findByText(/فيه تحديث جديد متاح/, {}, { timeout: 5000 });
+
+    const first = launch();
+    await reminder();
+    const notice = screen.getByRole("status");
+    fireEvent.click(within(notice).getByRole("button", { name: "تخطي" }));
+    expect(screen.queryByText(/فيه تحديث جديد متاح/)).toBeNull();
+    first.unmount();
+
+    launch();
+    await reminder();
+    fireEvent.click(screen.getByRole("button", { name: "الإعدادات" }));
+    expect(
+      await screen.findByRole("button", { name: /تحديث جديد متاح: v9\.9\.9/ }),
+    ).toBeTruthy();
+  }, 15000);
   it("starts in Arabic RTL with binding TweakCN Ressless Dark tokens and switches to English LTR", async () => {
     render(<App />);
 

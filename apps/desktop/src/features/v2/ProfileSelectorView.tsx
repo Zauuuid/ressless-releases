@@ -25,6 +25,7 @@ interface ProfileSelectorViewProps {
   copy: LocaleMessages;
   profiles: V2Profile[];
   reducedMotion: boolean;
+  backdropMotion: boolean;
   onAddUser: () => void;
   onSelectProfile: (profileId: string) => void;
   onOpenSavedDashboard?: (profileId: string) => void;
@@ -37,6 +38,7 @@ export function ProfileSelectorView({
   copy,
   profiles,
   reducedMotion,
+  backdropMotion,
   onAddUser,
   onSelectProfile,
   onOpenSavedDashboard,
@@ -106,13 +108,10 @@ export function ProfileSelectorView({
   const [greeting, brand] = copy.v2Flow.welcomeBack.split(/ (?=RessLess$)/);
 
   return (
-    <div
-      className="relative h-full w-full overflow-y-auto"
-      data-testid="v2-profile-selector"
-    >
-      <LivingEmblemBackdrop />
+    <div className="relative h-full w-full" data-testid="v2-profile-selector">
+      <LivingEmblemBackdrop moving={backdropMotion} />
 
-      <div className="relative flex flex-col gap-8 p-7">
+      <div className="v2-on-liquid relative flex h-full flex-col gap-5 overflow-y-auto px-11 py-8">
         <div className="flex min-h-52 flex-col items-start justify-center gap-6">
           <h2 className="font-display font-bold text-foreground">
             <span className="block text-4xl leading-tight">{greeting}</span>{" "}

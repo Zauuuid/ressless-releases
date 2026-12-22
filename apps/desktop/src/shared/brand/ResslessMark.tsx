@@ -29,7 +29,7 @@ export function ResslessMark({ size = "md", className }: ResslessMarkProps) {
       height={px}
       alt=""
       draggable={false}
-      className={cn("shrink-0", className)}
+      className={cn("v2-mark shrink-0", className)}
     />
   );
 }

@@ -42,6 +42,7 @@ interface V2GlassExperienceProps {
   copy: LocaleMessages;
   locale: SupportedLocale;
   reducedMotion: boolean;
+  backdropMotion?: boolean;
   splashMinDurationMs?: number;
   isReady?: boolean;
   initError?: string | null;
@@ -62,6 +63,7 @@ export function V2GlassExperience({
   copy,
   locale,
   reducedMotion,
+  backdropMotion = false,
   splashMinDurationMs,
   isReady = true,
   initError = null,
@@ -503,6 +505,7 @@ export function V2GlassExperience({
             {step === "profiles" && (
               <ProfileSelectorView
                 copy={copy}
+                backdropMotion={backdropMotion}
                 profiles={profiles}
                 reducedMotion={reducedMotion}
                 onAddUser={handleStartAddUser}

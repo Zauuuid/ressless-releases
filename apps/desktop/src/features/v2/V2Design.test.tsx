@@ -96,6 +96,7 @@ describe("dialogs", () => {
     render(
       <ProfileSelectorView
         copy={enMessages}
+        backdropMotion
         profiles={[
           {
             id: "p1",

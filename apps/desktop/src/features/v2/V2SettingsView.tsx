@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import {
+  ArrowUpRight,
+  BookOpen,
   Database,
   Info,
   KeyRound,
   Languages,
-  PackageCheck,
+  MessageCircle,
   X,
 } from "lucide-react";
-import type { SupportedLocale } from "../../config/app.config";
+import type { ColorMode } from "../../config/brand.config";
+import { appConfig, type SupportedLocale } from "../../config/app.config";
 import type { LocaleMessages } from "../../i18n/types";
 import { Ltr } from "../../shared/ui/Bidi";
 import { Button } from "../../shared/ui/Button";
@@ -17,7 +20,12 @@ import { V2ApiKeysPanel } from "./V2ApiKeysPanel";
 import { V2Segmented } from "./V2Ui";
 import { V2UpdatesPanel } from "./V2UpdatesPanel";
 
-type SettingsTab = "general" | "api-keys" | "updates" | "storage" | "about";
+export type SettingsTab =
+  "general" | "api-keys" | "updates" | "storage" | "about";
+
+type NavItem = { label: string; icon: typeof Languages } & (
+  { id: SettingsTab } | { href: string }
+);
 
 interface V2SettingsViewProps {
   copy: LocaleMessages;
@@ -26,6 +34,12 @@ interface V2SettingsViewProps {
   /** Unknown until the local core answers. */
   dbSchemaVersion?: number;
   initialTab?: SettingsTab;
+  /** Tag of a newer published release, if one was found. */
+  newerVersion?: string;
+  colorMode: ColorMode;
+  onChangeColorMode: (mode: ColorMode) => void;
+  backdropMotion: boolean;
+  onChangeBackdropMotion: (on: boolean) => void;
   onToggleLocale: () => void;
   onClose: () => void;
 }
@@ -36,6 +50,11 @@ export function V2SettingsView({
   appVersion,
   dbSchemaVersion,
   initialTab = "general",
+  newerVersion,
+  colorMode,
+  onChangeColorMode,
+  backdropMotion,
+  onChangeBackdropMotion,
   onToggleLocale,
   onClose,
 }: V2SettingsViewProps) {
@@ -46,33 +65,52 @@ export function V2SettingsView({
     setActiveTab(initialTab);
   }, [initialTab]);
 
-  const categories: {
-    id: SettingsTab;
-    label: string;
-    icon: typeof Languages;
-  }[] = [
+  const generalLabel = isAr ? "اللغة والمظهر" : "Language & Appearance";
+  const groups: { label: string; items: NavItem[] }[] = [
     {
-      id: "general",
-      label: isAr ? "عام واللغة" : "General & Language",
-      icon: Languages,
+      label: isAr ? "الواجهة" : "Interface",
+      items: [{ id: "general", label: generalLabel, icon: Languages }],
     },
     {
-      id: "api-keys",
-      label: isAr ? "مفاتيح الـ API" : "API Keys",
-      icon: KeyRound,
+      label: isAr ? "البيانات" : "Data",
+      items: [
+        {
+          id: "api-keys",
+          label: isAr ? "مفاتيح الـ API" : "API Keys",
+          icon: KeyRound,
+        },
+        {
+          id: "storage",
+          label: isAr ? "التخزين والخصوصية" : "Storage & Privacy",
+          icon: Database,
+        },
+      ],
     },
     {
-      id: "updates",
-      label: isAr ? "التحديثات والإصدارات" : "Releases & Updates",
-      icon: PackageCheck,
+      label: isAr ? "المساعدة" : "Help",
+      items: [
+        {
+          href: appConfig.docsUrl,
+          label: isAr ? "دليل الاستخدام" : "Docs",
+          icon: BookOpen,
+        },
+        {
+          href: appConfig.supportUrl,
+          label: isAr ? "الدعم" : "Support",
+          icon: MessageCircle,
+        },
+        { id: "about", label: isAr ? "حول التطبيق" : "About", icon: Info },
+      ],
     },
-    {
-      id: "storage",
-      label: isAr ? "التخزين والخصوصية" : "Storage & Privacy",
-      icon: Database,
-    },
-    { id: "about", label: isAr ? "حول التطبيق" : "About", icon: Info },
   ];
+
+  const itemClass = (active: boolean) =>
+    cn(
+      "flex h-9 shrink-0 cursor-pointer items-center gap-3 rounded-sm px-3 text-start text-sm font-medium transition-colors",
+      active
+        ? "bg-fill text-foreground"
+        : "text-muted-foreground hover:bg-inset hover:text-foreground",
+    );
 
   return (
     <div
@@ -82,36 +120,95 @@ export function V2SettingsView({
     >
       <nav
         aria-label={copy.nav.settings}
-        className="flex w-56 shrink-0 flex-col gap-1 p-2"
+        className="flex w-56 shrink-0 flex-col gap-2 p-2"
       >
-        <span className="px-3 pt-2 pb-3 text-xs font-medium text-muted-foreground">
-          {copy.nav.settings}
-        </span>
-        {categories.map((cat) => {
-          const Icon = cat.icon;
-          const active = activeTab === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              aria-current={active ? "page" : undefined}
-              onClick={() => setActiveTab(cat.id)}
-              className={cn(
-                "flex h-10 cursor-pointer items-center gap-3 rounded-sm px-3 text-start text-sm font-medium transition-colors",
-                active
-                  ? "bg-fill text-foreground"
-                  : "text-muted-foreground hover:bg-inset hover:text-foreground",
-              )}
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+          {groups.map((group) => (
+            <div
+              key={group.label}
+              role="group"
+              aria-label={group.label}
+              className="flex flex-col gap-0.5"
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {cat.label}
-            </button>
-          );
-        })}
-        <div className="mt-auto flex items-center justify-between gap-2 rounded-md bg-inset px-3 py-2.5">
-          <ResslessLogo size="sm" />
-          <Ltr className="text-2xs text-muted-foreground">v{appVersion}</Ltr>
+              <span
+                aria-hidden="true"
+                className="px-3 pt-1 pb-1.5 text-xs font-medium text-muted-foreground"
+              >
+                {group.label}
+              </span>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                if ("href" in item) {
+                  return (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className={itemClass(false)}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {item.label}
+                      <ArrowUpRight
+                        className="ms-auto h-3.5 w-3.5 shrink-0 rtl:-scale-x-100"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  );
+                }
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setActiveTab(item.id)}
+                    className={itemClass(active)}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
+        {/* Everything about versions lives behind this one button */}
+        <button
+          type="button"
+          aria-current={activeTab === "updates" ? "page" : undefined}
+          onClick={() => setActiveTab("updates")}
+          className={cn(
+            "flex shrink-0 cursor-pointer flex-col gap-1.5 rounded-md px-3 py-2.5 text-start transition-colors",
+            newerVersion
+              ? "v2-tint"
+              : activeTab === "updates"
+                ? "bg-fill"
+                : "bg-inset hover:bg-fill",
+          )}
+        >
+          <span className="flex w-full items-center justify-between gap-2">
+            <ResslessLogo size="sm" />
+            <Ltr className="text-2xs text-muted-foreground">v{appVersion}</Ltr>
+          </span>
+          <span
+            className={cn(
+              "text-2xs",
+              newerVersion ? "font-medium text-ice" : "text-muted-foreground",
+            )}
+          >
+            {newerVersion ? (
+              <>
+                {isAr ? "تحديث جديد متاح: " : "New update available: "}
+                <Ltr>{newerVersion}</Ltr>
+              </>
+            ) : isAr ? (
+              "التحديثات والإصدارات"
+            ) : (
+              "Releases & Updates"
+            )}
+          </span>
+        </button>
       </nav>
 
       <div className="v2-card relative min-w-0 flex-1 rounded-xl">
@@ -128,7 +225,7 @@ export function V2SettingsView({
           {activeTab === "general" && (
             <div className="flex flex-col gap-5">
               <h3 className="text-lg font-semibold text-foreground">
-                {categories[0].label}
+                {generalLabel}
               </h3>
               <div className="v2-inset flex flex-wrap items-center justify-between gap-4 p-4">
                 <div>
@@ -150,6 +247,48 @@ export function V2SettingsView({
                   options={[
                     { id: "ar", label: "العربية" },
                     { id: "en", label: "English" },
+                  ]}
+                />
+              </div>
+              <div className="v2-inset flex flex-wrap items-center justify-between gap-4 p-4">
+                <div>
+                  <h4 className="text-sm font-medium text-foreground">
+                    {isAr ? "المظهر" : "Appearance"}
+                  </h4>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {isAr
+                      ? "يتغير فوراً ويبقى بعد إعادة التشغيل."
+                      : "Changes instantly and stays after a restart."}
+                  </p>
+                </div>
+                <V2Segmented
+                  label={isAr ? "المظهر" : "Appearance"}
+                  value={colorMode}
+                  onChange={onChangeColorMode}
+                  options={[
+                    { id: "dark", label: isAr ? "داكن" : "Dark" },
+                    { id: "light", label: isAr ? "فاتح" : "Light" },
+                  ]}
+                />
+              </div>
+              <div className="v2-inset flex flex-wrap items-center justify-between gap-4 p-4">
+                <div>
+                  <h4 className="text-sm font-medium text-foreground">
+                    {isAr ? "حركة الخلفية" : "Background motion"}
+                  </h4>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {isAr
+                      ? "خلفية الصفحة الرئيسية. تتبع إعداد ويندوز حتى تختار هنا."
+                      : "Home page background. Follows Windows until you choose here."}
+                  </p>
+                </div>
+                <V2Segmented
+                  label={isAr ? "حركة الخلفية" : "Background motion"}
+                  value={backdropMotion ? "on" : "off"}
+                  onChange={(next) => onChangeBackdropMotion(next === "on")}
+                  options={[
+                    { id: "on", label: isAr ? "متحركة" : "Moving" },
+                    { id: "off", label: isAr ? "ثابتة" : "Still" },
                   ]}
                 />
               </div>

@@ -9,6 +9,10 @@ export const appConfig = {
   maxDefaultAccountsPerRun: 250,
   showSyntheticDemoDataOnlyInDemoMode: true,
   enableTelemetry: false,
+  releasesRepo: "Zauuuid/ressless-releases",
+  // External pages must also be allowed in src-tauri/capabilities/default.json
+  docsUrl: "https://github.com/Zauuuid/ressless-releases#readme",
+  supportUrl: "https://discord.com/users/429005656457084956",
 } as const;
 
 export type SupportedLocale = (typeof appConfig.supportedLocales)[number];
