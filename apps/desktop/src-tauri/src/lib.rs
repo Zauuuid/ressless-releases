@@ -1,6 +1,7 @@
 pub mod domain;
 pub mod infrastructure;
 
+use infrastructure::guest_guard;
 use std::sync::Arc;
 
 use serde::Serialize;
@@ -21,7 +22,7 @@ use domain::layers::{
     OfficialExportIngestSummary, ReportFormat, ScoredCandidate,
 };
 use infrastructure::connectors::{
-    AccountProfileSnapshot, ApifyConnector, ApifyQuotaSnapshotDto, GithubReleaseDto,
+    AccountProfileSnapshot, ApifyConnector, APIFY_RESULTS_PER_LIST, ApifyQuotaSnapshotDto, GithubReleaseDto,
     validate_release_download, GithubReleasesClient, HikerApiConnector, LamaTokConnector, LiveExpansionReportDto,
     PlatformAccountSearchResult, ProviderApiKeyStatusDto, PublicGuestConnector,
     RelationshipBucketsDto, build_relationship_buckets, delete_provider_key,
@@ -204,6 +205,21 @@ fn add_account(
             .filter(|s| !s.is_empty()),
         created_at: now.clone(),
         updated_at: now.clone(),
+    };
+    let existing = db
+        .find_account(
+            &account.canonical_key,
+            &account.platform,
+            account.platform_account_id.as_deref(),
+            account.primary_handle.as_deref(),
+        )
+        .map_err(|e| e.to_string())?;
+    let account = match existing {
+        Some(found) => Account {
+            canonical_key: found.canonical_key,
+            ..account
+        },
+        None => account,
     };
     let saved = db.upsert_account(&account).map_err(|e| e.to_string())?;
 
@@ -795,7 +811,15 @@ fn fetch_profile_unified_sync(
         && norm != "lamatok"
         && let Ok(guest) = PublicGuestConnector::new(target_platform)
     {
-        match guest.fetch_profile(&clean_handle, &now) {
+        let attempt = guest_guard::acquire(db, target_platform, &now)
+            .map_err(|reason| DomainError::InvalidInput { reason })
+            .and_then(|()| guest.fetch_profile(&clean_handle, &now));
+        if let Err(DomainError::InvalidInput { reason }) = &attempt
+            && *reason == "guest_login_wall_or_rate_limited"
+        {
+            guest_guard::blocked(db, target_platform, &now);
+        }
+        match attempt {
             Ok(snap) => {
                 if snap.is_partial && allow_paid_fallback {
                     guest_reason = "guest_partial_oembed".to_string();
@@ -995,7 +1019,9 @@ async fn layers_run_live_expansion(
     max_expansions: Option<i64>,
     db: tauri::State<'_, Arc<Database>>,
     secrets: tauri::State<'_, Arc<dyn SecretStore>>,
+    running: tauri::State<'_, LayersRun>,
 ) -> Result<LiveExpansionReportDto, String> {
+    let control = running.start();
     let db_arc = db.inner().clone();
     let secrets_arc = secrets.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -1042,8 +1068,6 @@ async fn layers_run_live_expansion(
 
         let clock = SystemClock;
         let engine = BidirectionalLayersEngine::new(db_arc.as_ref(), &clock, 30 * 24 * 3600);
-        let control = DiscoveryControl::new();
-
         let outcome = match provider_name {
             "apify" => {
                 let key = require_provider_key(secrets_arc.as_ref(), "apify")
@@ -1082,7 +1106,12 @@ async fn layers_run_live_expansion(
             cache_hit: false,
             http_status: Some(200),
             items_returned: outcome.requests_used,
-            estimated_cost_usd: 0.0,
+            // Apify bills per returned account; this is the upper bound.
+            estimated_cost_usd: if provider_name == "apify" {
+                outcome.expansions_performed as f64 * 2.0 * APIFY_RESULTS_PER_LIST as f64 * 0.002
+            } else {
+                0.0
+            },
             created_at: now,
         });
 
@@ -1129,11 +1158,44 @@ fn clear_provider_cache(
 
 #[tauri::command]
 fn layers_list_relationship_buckets(
-    _investigation_id: String,
+    investigation_id: String,
     root_account_id: String,
     db: tauri::State<'_, Arc<Database>>,
 ) -> Result<RelationshipBucketsDto, String> {
-    build_relationship_buckets(db.as_ref(), &root_account_id).map_err(|e| e.to_string())
+    let mut buckets =
+        build_relationship_buckets(db.as_ref(), &root_account_id).map_err(|e| e.to_string())?;
+    // Only accounts of this investigation: the database is shared between profiles.
+    let own: std::collections::HashSet<String> = db
+        .list_account_side_states(&investigation_id, None)
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|s| s.account_id)
+        .collect();
+    for list in [
+        &mut buckets.following,
+        &mut buckets.followers,
+        &mut buckets.mutual,
+    ] {
+        list.retain(|item| own.contains(&item.account_id));
+    }
+    Ok(buckets)
+}
+
+/// The one LAYERS search that can be running, so the user can stop it.
+#[derive(Default)]
+struct LayersRun(std::sync::Mutex<DiscoveryControl>);
+
+impl LayersRun {
+    fn start(&self) -> DiscoveryControl {
+        let control = DiscoveryControl::new();
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = control.clone();
+        control
+    }
+}
+
+#[tauri::command]
+fn layers_cancel(running: tauri::State<'_, LayersRun>) {
+    running.0.lock().unwrap_or_else(|e| e.into_inner()).cancel();
 }
 
 #[tauri::command]
@@ -1196,7 +1258,15 @@ async fn run_monitor_check_now(
 
         // Strictly $0 PublicGuestConnector — NEVER touches paid APIs!
         let guest = PublicGuestConnector::new(&monitor.platform).map_err(|e| e.to_string())?;
-        match guest.fetch_profile(&monitor.handle, &now) {
+        let attempt = guest_guard::acquire(&db_arc, &monitor.platform, &now)
+            .map_err(|reason| DomainError::InvalidInput { reason })
+            .and_then(|()| guest.fetch_profile(&monitor.handle, &now));
+        if let Err(DomainError::InvalidInput { reason }) = &attempt
+            && *reason == "guest_login_wall_or_rate_limited"
+        {
+            guest_guard::blocked(&db_arc, &monitor.platform, &now);
+        }
+        match attempt {
             Ok(curr_snap) => {
                 let diff = compute_snapshot_diff(prev_snap.as_ref(), &curr_snap);
                 let status = if diff.has_changes { "changed" } else { "ok" };
@@ -1409,6 +1479,7 @@ async fn download_and_launch_release(
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(LayersRun::default())
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -1479,6 +1550,7 @@ pub fn run() {
             search_platform_accounts,
             fetch_account_profile_snapshot,
             layers_run_live_expansion,
+            layers_cancel,
             layers_list_relationship_buckets,
             get_apify_quota,
             get_provider_usage_summary,

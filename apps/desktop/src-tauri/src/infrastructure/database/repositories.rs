@@ -1500,3 +1500,34 @@ impl Database {
         rows.collect::<Result<Vec<_>, _>>().map_err(map_sqlite_err)
     }
 }
+
+impl Database {
+    /// The same person may arrive once by handle (typed) and once by platform id
+    /// (fetched). Match either so they stay one node.
+    pub fn find_account(
+        &self,
+        canonical_key: &str,
+        platform: &str,
+        platform_account_id: Option<&str>,
+        handle: Option<&str>,
+    ) -> Result<Option<Account>, DomainError> {
+        if let Some(found) = self.get_account_by_canonical_key(canonical_key)? {
+            return Ok(Some(found));
+        }
+        let Some(handle) = handle.map(|h| h.trim().trim_start_matches('@')) else {
+            return Ok(None);
+        };
+        let conn = self.lock_conn()?;
+        conn.query_row(
+            "SELECT id, platform, platform_account_id, canonical_key, primary_handle, display_name, created_at, updated_at
+             FROM accounts
+             WHERE platform = lower(?1) AND lower(primary_handle) = lower(?2)
+               AND (?3 IS NULL OR platform_account_id IS NULL OR platform_account_id = ?3)
+             ORDER BY platform_account_id IS NULL, created_at LIMIT 1",
+            params![platform, handle, platform_account_id.filter(|p| !p.is_empty())],
+            row_to_account,
+        )
+        .optional()
+        .map_err(map_sqlite_err)
+    }
+}

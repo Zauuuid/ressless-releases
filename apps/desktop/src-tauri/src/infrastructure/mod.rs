@@ -1,3 +1,4 @@
+pub mod guest_guard;
 pub mod connectors;
 pub mod database;
 pub mod discovery_runner;

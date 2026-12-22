@@ -153,6 +153,12 @@ impl GithubReleasesClient {
 
             let (installer_name, installer_url, installer_size_bytes) =
                 pick_windows_exe_asset(item.get("assets").and_then(|v| v.as_array()));
+            // In-app install is Windows only; elsewhere the release is listed without it.
+            let (installer_name, installer_url, installer_size_bytes) = if cfg!(windows) {
+                (installer_name, installer_url, installer_size_bytes)
+            } else {
+                (None, None, None)
+            };
             let expected_sha256 = extract_sha256_from_body(&body);
 
             let tag_clean = tag_name.trim_start_matches('v');

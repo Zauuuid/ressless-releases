@@ -59,6 +59,16 @@ export function formatFriendlyError(
       ? "لم يتم العثور على الحساب أو قد يكون محذوفاً."
       : "Account was not found or may be unavailable.";
   }
+  if (msg.includes("guest_daily_limit")) {
+    return isAr
+      ? "خلص حد الجلب المجاني لليوم. ارجع بكرة."
+      : "Today's free lookups are used up. Try again tomorrow.";
+  }
+  if (msg.includes("guest_wait")) {
+    return isAr
+      ? "انتظر شوي قبل الجلب المجاني مرة ثانية."
+      : "Please wait a little before the next free lookup.";
+  }
   if (msg.startsWith("GUEST_UNAVAILABLE_NO_PAID_KEY|")) {
     return isAr
       ? "الوضع العام ($0) محجوب حالياً من المنصة ولا يوجد مفتاح API مدفوع مضاف في الإعدادات."

@@ -14,6 +14,8 @@ jobs:
     # The public repo holds a source snapshot; releases are built only from the private one.
     if: github.repository == 'Zauuuid/ressless'
     runs-on: windows-latest
+    env:
+      HAS_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,6 +44,7 @@ jobs:
       - run: pnpm tauri:build
 
       - name: Draft release with checksum
+        if: env.HAS_TOKEN == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}

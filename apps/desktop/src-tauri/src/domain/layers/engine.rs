@@ -28,6 +28,8 @@ pub enum LayersStopReason {
     BudgetAccountsExhausted,
     BudgetExpansionsExhausted,
     BudgetRequestsExhausted,
+    RateLimited,
+    NotAuthorized,
     DepthLimitReached,
     NoExpandableCandidates,
     Paused,
@@ -44,6 +46,7 @@ pub struct ExpansionOutcome {
     pub requests_used: i64,
     pub new_directed_paths: usize,
     pub new_proximity_paths: usize,
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -126,6 +129,13 @@ impl<'a> BidirectionalLayersEngine<'a> {
                 created_at: now.clone(),
             })?;
 
+            if self
+                .db
+                .get_account_side_state(investigation_id, acc_id, role)?
+                .is_some()
+            {
+                continue;
+            }
             self.db.upsert_account_side_state(&AccountSideState {
                 id: new_id(),
                 investigation_id: investigation_id.to_string(),
@@ -316,7 +326,13 @@ impl<'a> BidirectionalLayersEngine<'a> {
                             neighbor.platform_account_id.as_deref(),
                             neighbor.primary_handle.as_deref(),
                         )?;
-                        let existing = self.db.get_account_by_canonical_key(&c_key)?;
+                        let existing = self.db.find_account(
+                            &c_key,
+                            &neighbor.platform,
+                            neighbor.platform_account_id.as_deref(),
+                            neighbor.primary_handle.as_deref(),
+                        )?;
+                        let c_key = existing.as_ref().map_or(c_key, |a| a.canonical_key.clone());
                         if existing.is_none()
                             && current_accounts + (neighbors_discovered as i64) >= budget.max_accounts
                         {
@@ -485,7 +501,7 @@ impl<'a> BidirectionalLayersEngine<'a> {
 
         let end_now = self.clock.now_rfc3339()?;
         side_state.expansion_status = final_status;
-        side_state.last_error_code = last_error;
+        side_state.last_error_code = last_error.clone();
         side_state.expanded_at = Some(end_now.clone());
         side_state.updated_at = end_now;
         self.db.upsert_account_side_state(&side_state)?;
@@ -501,6 +517,7 @@ impl<'a> BidirectionalLayersEngine<'a> {
             requests_used,
             new_directed_paths,
             new_proximity_paths,
+            error: last_error,
         })
     }
 
@@ -650,8 +667,8 @@ impl<'a> BidirectionalLayersEngine<'a> {
                 break LayersStopReason::DesiredPathsReached;
             }
 
-            let already_expanded = self.db.count_expanded_sides(investigation_id)?;
-            if already_expanded >= budget.max_expansions {
+            // Per run: earlier runs must not use up this run's budget.
+            if expansions_performed >= budget.max_expansions {
                 break LayersStopReason::BudgetExpansionsExhausted;
             }
             if requests_used >= budget.max_requests {
@@ -684,6 +701,27 @@ impl<'a> BidirectionalLayersEngine<'a> {
             )?;
             expansions_performed += 1;
             requests_used += outcome.requests_used;
+
+            let provider_stop = match outcome.error.as_deref() {
+                Some("rate_limited") => Some(LayersStopReason::RateLimited),
+                // A bad key fails on the very first call; later it is one locked account.
+                Some("not_authorized") if expansions_performed == 1 => {
+                    Some(LayersStopReason::NotAuthorized)
+                }
+                _ => None,
+            };
+            if let Some(reason) = provider_stop {
+                // The account was not searched; leave it retryable.
+                if let Some(mut state) = self.db.get_account_side_state(
+                    investigation_id,
+                    &best.account_id,
+                    best.side,
+                )? {
+                    state.expansion_status = ExpansionStatus::Discovered;
+                    self.db.upsert_account_side_state(&state)?;
+                }
+                break reason;
+            }
 
             if outcome.status == ExpansionStatus::PartiallyExpanded
                 && self

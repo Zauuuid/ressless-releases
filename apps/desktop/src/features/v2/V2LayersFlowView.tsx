@@ -37,7 +37,10 @@ interface V2LayersFlowViewProps {
   onOpenApiSettings?: () => void;
 }
 
-type LayersSubStep = "configure" | "scanning" | "results";
+type LayersSubStep = "account" | "depth" | "scanning" | "results";
+
+/** Apify returns up to 25 followers + 25 following per account. */
+const USD_PER_ACCOUNT = 0.1;
 type LayersTab = "graph" | "paths" | "buckets";
 
 export function V2LayersFlowView({
@@ -51,7 +54,7 @@ export function V2LayersFlowView({
   onOpenApiSettings,
 }: V2LayersFlowViewProps) {
   const isAr = locale === "ar";
-  const [subStep, setSubStep] = useState<LayersSubStep>("configure");
+  const [subStep, setSubStep] = useState<LayersSubStep>("account");
   const [investigatorHandle, setInvestigatorHandle] = useState("");
   const [maxDepth, setMaxDepth] = useState<number>(2);
   const [activeTab, setActiveTab] = useState<LayersTab>("graph");
@@ -62,8 +65,7 @@ export function V2LayersFlowView({
   const [costModalDetails, setCostModalDetails] =
     useState<CostConfirmDetails | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-  // The handle these results belong to, not whatever is typed right now.
-  const [resultInvestigator, setResultInvestigator] = useState("");
+  const [stopNotice, setStopNotice] = useState<string | null>(null);
 
   const handleLoadSavedResults = useCallback(async () => {
     setErrorMessage(null);
@@ -71,9 +73,7 @@ export function V2LayersFlowView({
     const invId = profile.investigationId;
     if (!invId) {
       setSavedNotice(
-        isAr
-          ? "لا توجد نتائج LAYERS محفوظة لهذا الملف بعد — يمكنك تشغيل استكشاف جديد."
-          : "No saved LAYERS results found for this profile yet — start a new expansion.",
+        isAr ? "لا توجد نتائج سابقة بعد." : "No previous results yet.",
       );
       return;
     }
@@ -88,7 +88,7 @@ export function V2LayersFlowView({
       if (dash.totalDiscoveredAccounts > 0 || dash.totalRelationships > 0) {
         setDashboard(dash);
         setBuckets(relBuckets);
-        setResultInvestigator("");
+        setStopNotice(null);
         setActiveTab(
           dash.directedPaths.length > 0 || dash.proximityPaths.length > 0
             ? "graph"
@@ -97,9 +97,7 @@ export function V2LayersFlowView({
         setSubStep("results");
       } else {
         setSavedNotice(
-          isAr
-            ? "لا توجد نتائج LAYERS محفوظة لهذا الملف بعد — يمكنك تشغيل استكشاف جديد."
-            : "No saved LAYERS results found for this profile yet — start a new expansion.",
+          isAr ? "لا توجد نتائج سابقة بعد." : "No previous results yet.",
         );
       }
     } catch (err) {
@@ -116,22 +114,23 @@ export function V2LayersFlowView({
   const cleanTarget = targetAccount.handle.replace(/^@+/, "");
   const cleanInvestigator = investigatorHandle.trim().replace(/^@+/, "");
 
+  // One level only searches the two accounts themselves; deeper levels also
+  // search the accounts found, capped per run.
+  const accountsToCheck =
+    maxDepth === 1 ? (cleanInvestigator ? 2 : 1) : maxDepth * 4;
+
   const handleRequestLiveLayers = async () => {
-    const estimatedRequests = maxDepth * 4;
-    const estimatedUsd = Number((estimatedRequests * 0.02).toFixed(3));
     const quota = await desktopApi.getApifyQuota().catch(() => null);
     setCostModalDetails({
-      actionTitle: isAr
-        ? `استكشاف الطبقات الحي (Layer ${maxDepth})`
-        : `Live LAYERS Expansion (Layer ${maxDepth})`,
+      actionTitle: isAr ? "بحث جديد" : "New search",
       targetHandle: cleanTarget,
       provider: "apify",
-      estimatedRequests,
-      estimatedUsd,
+      estimatedRequests: accountsToCheck,
+      estimatedUsd: Number((accountsToCheck * USD_PER_ACCOUNT).toFixed(2)),
       remainingUsd: quota?.remainingUsd ?? null,
       reasonNote: isAr
-        ? "تشغيل الاستكشاف الحي يستهلك طلبات مدفوعة حسب عمق الطبقات."
-        : "Running live expansion consumes paid API requests based on layer depth.",
+        ? "هذا أقصى تقدير. الحسابات اللي بحثناها قبل ما تنحسب مرة ثانية."
+        : "This is the maximum. Accounts searched before are not charged again.",
     });
   };
 
@@ -180,10 +179,10 @@ export function V2LayersFlowView({
         stopOnFirstPath: false,
       });
 
-      await desktopApi.layersRunLiveExpansion({
+      const run = await desktopApi.layersRunLiveExpansion({
         investigationId: invId,
         platform: targetAccount.platform,
-        maxExpansions: maxDepth * 4,
+        maxExpansions: accountsToCheck,
       });
 
       const [dash, relBuckets] = await Promise.all([
@@ -193,12 +192,12 @@ export function V2LayersFlowView({
 
       setDashboard(dash);
       setBuckets(relBuckets);
-      setResultInvestigator(cleanInvestigator);
+      setStopNotice(stopMessage(run.stopReason, isAr));
       setActiveTab(investigatorDbId ? "graph" : "buckets");
       setSubStep("results");
     } catch (err) {
       setErrorMessage(formatFriendlyError(err, locale));
-      setSubStep("configure");
+      setSubStep("depth");
     }
   };
 
@@ -220,27 +219,13 @@ export function V2LayersFlowView({
     return [...dashboard.directedPaths, ...dashboard.proximityPaths];
   }, [dashboard]);
 
-  // TODO(C4): the dashboard only carries account ids. Once the functional plan
-  // adds handles to it, read them here and drop the id fallback.
-  const labelFor = useMemo(() => {
-    const handles = new Map<string, string>();
-    for (const list of [
-      buckets?.following,
-      buckets?.followers,
-      buckets?.mutual,
-    ])
-      for (const item of list ?? []) handles.set(item.accountId, item.handle);
-    for (const identity of dashboard?.identities ?? []) {
-      if (identity.role === "target")
-        handles.set(identity.accountId, cleanTarget);
-      else if (resultInvestigator)
-        handles.set(identity.accountId, resultInvestigator);
-    }
-    return (id: string) => {
-      const handle = handles.get(id);
+  const labelFor = useCallback(
+    (id: string) => {
+      const handle = dashboard?.handles?.[id];
       return handle ? `@${handle}` : `#${id.slice(0, 8)}`;
-    };
-  }, [buckets, dashboard, cleanTarget, resultInvestigator]);
+    },
+    [dashboard],
+  );
 
   const pathStatus: Record<PathVerificationStatusDto, string> = {
     verified_current: copy.layers.pathVerified,
@@ -249,10 +234,21 @@ export function V2LayersFlowView({
   };
 
   const depthHint = (depth: number) => {
-    if (depth === 1) return isAr ? "اتصال مباشر" : "Direct contacts";
-    if (isAr) return depth === 2 ? "حتى مستويين" : `حتى ${depth} مستويات`;
-    return `Up to ${depth} steps away`;
+    if (depth === 1) return isAr ? "المقربين مباشرة" : "Direct contacts";
+    if (depth === 2) return isAr ? "وأصحابهم" : "And their contacts";
+    return isAr ? "أوسع، وأغلى" : "Wider, costs more";
   };
+
+  const steps = isAr
+    ? ["الحسابات", "مدى البحث", "النتائج"]
+    : ["Accounts", "Depth", "Results"];
+  const stepIndex = subStep === "account" ? 0 : subStep === "results" ? 2 : 1;
+  const goBack =
+    subStep === "results"
+      ? () => setSubStep("depth")
+      : subStep === "depth"
+        ? () => setSubStep("account")
+        : onBack;
 
   return (
     <div
@@ -264,9 +260,34 @@ export function V2LayersFlowView({
         title={copy.layers.heading}
         subtitle={<Ltr>@{cleanTarget}</Ltr>}
         profile={profile}
-        onBack={subStep === "results" ? () => setSubStep("configure") : onBack}
+        onBack={subStep === "scanning" ? undefined : goBack}
         onExit={onSwitchProfile}
       />
+
+      <ol className="flex items-center justify-center gap-6 text-xs">
+        {steps.map((label, i) => (
+          <li
+            key={label}
+            aria-current={i === stepIndex ? "step" : undefined}
+            className={cn(
+              "flex items-center gap-2",
+              i === stepIndex
+                ? "font-semibold text-foreground"
+                : "text-muted-foreground",
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-6 w-6 items-center justify-center rounded-full",
+                i <= stepIndex ? "v2-tint text-ice" : "bg-fill",
+              )}
+            >
+              {i + 1}
+            </span>
+            {label}
+          </li>
+        ))}
+      </ol>
 
       {errorMessage && (
         <V2Notice
@@ -278,7 +299,7 @@ export function V2LayersFlowView({
                 onClick={onOpenApiSettings}
                 leftIcon={<KeyRound className="h-4 w-4" aria-hidden="true" />}
               >
-                {isAr ? "إعداد مفاتيح API" : "Configure API Keys"}
+                {isAr ? "إعدادات المفتاح" : "Key settings"}
               </Button>
             )
           }
@@ -287,7 +308,7 @@ export function V2LayersFlowView({
         </V2Notice>
       )}
 
-      {subStep === "configure" && (
+      {subStep === "account" && (
         <div className="v2-card flex flex-col gap-7 rounded-2xl p-7">
           <div className="grid items-stretch gap-4 md:grid-cols-[1fr_auto_1fr]">
             <div className="v2-tint flex flex-col justify-center gap-1 rounded-xl p-5">
@@ -315,8 +336,8 @@ export function V2LayersFlowView({
                 label={copy.layers.investigatorAccountLabel}
                 hint={
                   isAr
-                    ? "اختياري. اتركه فارغاً لاستكشاف الهدف فقط."
-                    : "Optional. Leave empty to explore the target only."
+                    ? "اختياري. اتركه فاضي لو تبي الحساب المطلوب بس."
+                    : "Optional. Leave empty to check the target only."
                 }
                 value={investigatorHandle}
                 onChange={(e) => setInvestigatorHandle(e.target.value)}
@@ -326,6 +347,26 @@ export function V2LayersFlowView({
             </div>
           </div>
 
+          {savedNotice && <V2Notice>{savedNotice}</V2Notice>}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button size="lg" onClick={() => void handleLoadSavedResults()}>
+              {isAr ? "آخر النتائج (مجاناً)" : "Last results (free)"}
+            </Button>
+            <Button
+              size="lg"
+              variant="primary"
+              className="px-8"
+              onClick={() => setSubStep("depth")}
+            >
+              {copy.v2Flow.nextButton}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {subStep === "depth" && (
+        <div className="v2-card flex flex-col gap-7 rounded-2xl p-7">
           <div
             role="group"
             aria-labelledby="v2-layers-depth"
@@ -336,7 +377,7 @@ export function V2LayersFlowView({
               className="flex items-center gap-2 text-sm font-semibold text-foreground"
             >
               <Layers className="h-4 w-4 text-ice" aria-hidden="true" />
-              {isAr ? "إلى أي عمق نستكشف؟" : "How deep should we explore?"}
+              {isAr ? "إلى وين نوصل؟" : "How far should we look?"}
             </h3>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[1, 2, 3, 4].map((depth) => (
@@ -351,7 +392,7 @@ export function V2LayersFlowView({
                   )}
                 >
                   <span className="text-base font-semibold text-foreground">
-                    <Ltr>Layer {depth}</Ltr>
+                    {isAr ? `المستوى ${depth}` : `Level ${depth}`}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {depthHint(depth)}
@@ -361,11 +402,9 @@ export function V2LayersFlowView({
             </div>
           </div>
 
-          {savedNotice && <V2Notice>{savedNotice}</V2Notice>}
-
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <Button size="lg" onClick={() => void handleLoadSavedResults()}>
-              {isAr ? "عرض النتائج المحفوظة ($0)" : "View Saved Results ($0)"}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button size="lg" onClick={() => setSubStep("account")}>
+              {copy.v2Flow.backButton}
             </Button>
             <Button
               size="lg"
@@ -373,28 +412,26 @@ export function V2LayersFlowView({
               className="px-8"
               onClick={() => void handleRequestLiveLayers()}
             >
-              {isAr ? "بدء الاستكشاف الحي" : "Start Live Expansion"}
+              {isAr ? "ابدأ البحث" : "Start search"}
             </Button>
           </div>
         </div>
       )}
 
       {subStep === "scanning" && (
-        <div className="v2-card flex flex-1 rounded-2xl">
+        <div className="v2-card flex flex-1 flex-col rounded-2xl">
           <V2Empty
             busy
             icon={<GitBranch />}
-            title={
-              isAr
-                ? "جارٍ جلب البيانات الحية وبناء الشبكة"
-                : "Fetching live relationships and building the network"
-            }
-            hint={
-              isAr
-                ? "المدة تعتمد على العمق وعدد الحسابات."
-                : "How long this takes depends on the depth and account sizes."
-            }
+            title={isAr ? "نبحث الحين…" : "Searching…"}
+            hint={isAr ? "ممكن تاخذ دقايق." : "This can take a few minutes."}
           />
+          <Button
+            className="m-4 self-center"
+            onClick={() => void desktopApi.layersCancel()}
+          >
+            {isAr ? "إيقاف" : "Stop"}
+          </Button>
         </div>
       )}
 
@@ -438,6 +475,7 @@ export function V2LayersFlowView({
             </div>
           </div>
 
+          {stopNotice && <V2Notice tone="warn">{stopNotice}</V2Notice>}
           {reportNotice && <V2Notice>{reportNotice}</V2Notice>}
 
           {activeTab === "graph" && (
@@ -458,8 +496,8 @@ export function V2LayersFlowView({
                   title={copy.layers.noPathsYet}
                   hint={
                     isAr
-                      ? "جرّب عمقاً أكبر أو أضف حساب المحقق."
-                      : "Try a deeper layer or add an investigator account."
+                      ? "وسّع البحث أو أضف حسابك."
+                      : "Look further or add your account."
                   }
                 />
               ) : (
@@ -506,6 +544,14 @@ export function V2LayersFlowView({
                 ))
               )}
             </div>
+          )}
+
+          {activeTab === "buckets" && (
+            <p className="text-2xs text-muted-foreground">
+              {isAr
+                ? "القوائم الكبيرة ممكن تكون ناقصة."
+                : "Large lists may be partial."}
+            </p>
           )}
 
           {activeTab === "buckets" && (
@@ -572,4 +618,19 @@ export function V2LayersFlowView({
       />
     </div>
   );
+}
+
+function stopMessage(reason: string, isAr: boolean): string | null {
+  const messages: Record<string, [string, string]> = {
+    RateLimited: [
+      "الخدمة طلبت نهدّي. وقفنا البحث، جرّب بعد شوي.",
+      "The service asked us to slow down. Try again later.",
+    ],
+    NotAuthorized: [
+      "المفتاح مرفوض. تأكد منه في الإعدادات.",
+      "Your key was rejected. Check it in settings.",
+    ],
+    Cancelled: ["وقّفت البحث. هذا اللي لقيناه.", "Stopped. Partial results."],
+  };
+  return messages[reason]?.[isAr ? 0 : 1] ?? null;
 }

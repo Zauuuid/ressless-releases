@@ -76,9 +76,7 @@ export function ProfileSelectorView({
           ? [
               {
                 id: "open-saved-layers",
-                label: isAr
-                  ? "فتح نتائج LAYERS المحفوظة ($0)"
-                  : "Open Saved LAYERS ($0)",
+                label: isAr ? "آخر الروابط" : "Last connections",
                 icon: <Layers className="h-3.5 w-3.5" aria-hidden="true" />,
                 onSelect: () => onOpenSavedLayers(menuState.profileId),
               },

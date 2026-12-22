@@ -183,6 +183,7 @@ export interface LayersDashboardDto {
   maxInvestigatorDepthReached: number;
   pendingCount: number;
   expandedCount: number;
+  handles?: Record<string, string>;
 }
 
 export interface ScoredCandidateDto {
@@ -1692,6 +1693,10 @@ export const desktopApi = {
       };
     }
     return invoke<LiveExpansionReportDto>("layers_run_live_expansion", input);
+  },
+
+  async layersCancel(): Promise<void> {
+    if (isTauriRuntime()) await invoke("layers_cancel");
   },
 
   async layersListRelationshipBuckets(

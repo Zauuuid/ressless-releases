@@ -4,18 +4,32 @@
 
 # RessLess
 
-**Map how public Instagram and TikTok accounts connect. Your case files stay on your computer.**
+### Watching an account? See what links you to it.
+
+**RessLess maps how public Instagram and TikTok accounts link. Your files stay on your computer.**
 
 [Download for Windows](https://github.com/Zauuuid/ressless-releases/releases/latest) · [العربية](#العربية)
 
 </div>
 
+<img src="assets/layers.svg" width="100%" alt="Illustration of a Level 1 and a Level 2 search">
+
+*Illustration with made-up names.*
+
+## How it works
+
+1. **Add the account** you want to check, and yours if you like.
+2. **Pick how far to look:** Level 1 is direct contacts, Level 2 adds their contacts.
+3. **Confirm the maximum cost** and start. You can stop at any time.
+4. **Read the map**, the links and the lists, or save a report.
+
 ## Features
 
 - **Case profiles** — group the Instagram and TikTok accounts of one person.
 - **Public profile preview** — name, avatar, bio and counts, when the platform exposes them.
-- **Change monitor** — re-checks a profile at random intervals while its page is open.
-- **LAYERS** *(experimental)* — looks for connection paths between a target and you. Exports JSON, HTML or PDF.
+- **Change monitor** — re-checks a profile while its page is open.
+- **Free lookups are paced** — a short wait between them, a daily limit, and a pause if the platform refuses.
+- **Connections** *(experimental)* — finds links between an account and yours. Saves JSON, HTML or PDF.
 - **Cost prompt** — asks before any paid lookup.
 - **Arabic and English**, right-to-left and left-to-right.
 
@@ -43,7 +57,7 @@ Updates are under **Settings → Updates**.
 
 ## Limits
 
-- LAYERS results can be incomplete, and the shown cost can be lower than the real charge. Check your provider dashboard.
+- Searches need your own provider key and can be incomplete: large follower lists are cut. Check real charges in your provider dashboard.
 - Public lookups use unofficial access. They can stop working at any time and may break a platform's terms. Look up public accounts only, and follow your local law.
 
 ## Build from source
@@ -59,17 +73,22 @@ pnpm tauri:build   # build the installer
 
 ## العربية
 
-**ارسم كيف ترتبط حسابات إنستقرام وتيك توك العامة، وملفاتك تبقى على جهازك.**
+### تبي تراقب حساب وتعرف وش يربطك فيه؟
 
-- ملف لكل شخص يجمع حساباته.
-- معاينة الحساب العام، ومراقبة تغييراته طول ما صفحته مفتوحة.
-- محرك **LAYERS** (تجريبي) يدور على مسارات الاتصال بينك وبين الهدف.
-- يسألك قبل أي طلب مدفوع.
-- عربي وإنجليزي.
+تتابع حساب وتبي تعرف مين المشترك بينكم؟ RessLess يرسم لك الروابط بين حسابات إنستقرام وتيك توك **العامة**، وملفاتك تبقى على جهازك.
+
+**كيف تستخدمه:**
+
+1. أضف الحساب المطلوب، وحسابك لو تبي.
+2. اختر مدى البحث: المستوى 1 للمقربين مباشرة، والمستوى 2 يضيف أصحابهم.
+3. شوف أعلى تكلفة ووافق، وتقدر توقف البحث بأي وقت.
+4. شوف الخريطة والروابط والقوائم، واحفظ التقرير.
+
+ومعه: معاينة الحساب العام ومراقبة تغييراته، بالعربي والإنجليزي.
 
 التثبيت: نزّل ملف `setup.exe` من [آخر إصدار](https://github.com/Zauuuid/ressless-releases/releases/latest). المثبت غير موقّع حالياً، فممكن يطلع تحذير من ويندوز.
 
-تنبيه: النتائج ممكن تكون ناقصة، والتكلفة الفعلية ممكن تزيد عن المعروضة. الوصول غير رسمي وممكن يخالف شروط المنصات. للحسابات العامة فقط.
+تنبيه: البحث يحتاج مفتاحك الخاص من مزود البيانات، والنتائج ممكن تكون ناقصة. الوصول غير رسمي وممكن يخالف شروط المنصات. للحسابات العامة فقط.
 
 ## License
 

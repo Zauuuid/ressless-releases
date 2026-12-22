@@ -150,7 +150,7 @@ export function InvestigationModeView({
               onClick={onOpenSavedLayers}
               leftIcon={<Layers className="h-4 w-4" aria-hidden="true" />}
             >
-              {isAr ? "نتائج LAYERS المحفوظة ($0)" : "Saved LAYERS ($0)"}
+              {isAr ? "آخر الروابط" : "Last connections"}
             </Button>
           )}
           <Button

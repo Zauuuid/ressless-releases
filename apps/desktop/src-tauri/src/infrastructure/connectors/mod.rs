@@ -21,7 +21,7 @@ pub use export_adapter::{
     ExportAdapter, ExportFileInput, ExportIssue, ImportReport, NormalizedExportEdge,
     ParsedExportBundle,
 };
-pub use apify_api::{ApifyConnector, ApifyQuotaSnapshotDto};
+pub use apify_api::{ApifyConnector, ApifyQuotaSnapshotDto, APIFY_RESULTS_PER_LIST};
 pub use github_releases::{GithubReleaseDto, GithubReleasesClient, validate_release_download};
 pub use instagram_export::InstagramExportAdapter;
 pub use hiker_api::HikerApiConnector;

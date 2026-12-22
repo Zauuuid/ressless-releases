@@ -28,6 +28,9 @@ pub struct ApifyQuotaSnapshotDto {
     pub cycle_end_at: Option<String>,
 }
 
+/// Each follower/following list is cut at this many accounts (keeps the cost predictable).
+pub const APIFY_RESULTS_PER_LIST: usize = 25;
+
 /// Official Apify API v2 connector supporting:
 /// - `GET /v2/users/me/limits` for live quota & remaining USD
 /// - `POST /v2/acts/:actorId/run-sync-get-dataset-items` with `Authorization: Bearer <token>`
@@ -68,7 +71,7 @@ impl ApifyConnector {
             base_url: base_url.into().trim_end_matches('/').to_string(),
             api_token: token,
             platform: platform.into().trim().to_ascii_lowercase(),
-            results_limit: 25,
+            results_limit: APIFY_RESULTS_PER_LIST,
             client,
         })
     }
@@ -445,12 +448,25 @@ impl ApifyConnector {
             });
         }
 
+        let completeness = completeness_of(&neighbors, self.results_limit);
         NeighborPageResult::Page(NeighborPage {
             neighbors,
             next_cursor: None,
             authorization_scope: "apify_public".to_string(),
-            completeness: ScanCompleteness::Complete,
+            completeness,
         })
+    }
+}
+
+/// A list that filled the limit was probably cut, so it is not complete.
+fn completeness_of(neighbors: &[DiscoveredNeighbor], limit: usize) -> ScanCompleteness {
+    let capped = ["follows", "followed_by"]
+        .iter()
+        .any(|t| neighbors.iter().filter(|n| n.relationship_type == *t).count() >= limit);
+    if capped {
+        ScanCompleteness::Partial
+    } else {
+        ScanCompleteness::Complete
     }
 }
 
@@ -499,11 +515,12 @@ impl DiscoverySource for ApifyConnector {
             }
         }
 
+        let completeness = completeness_of(&neighbors, self.results_limit);
         NeighborPageResult::Page(NeighborPage {
             neighbors,
             next_cursor: None,
             authorization_scope: "apify_public".to_string(),
-            completeness: ScanCompleteness::Complete,
+            completeness,
         })
     }
 }

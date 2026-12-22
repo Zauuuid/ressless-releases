@@ -124,13 +124,18 @@ export function ProfileAccountsSetupView({
       } else {
         addResolvedAccount(validation.normalized);
       }
-    } catch {
-      // If $0 guest is temporarily rate-limited, still add handle gracefully without burning paid credits
+    } catch (err) {
+      // The handle is still added; no paid lookup happens here.
       addResolvedAccount(validation.normalized);
+      const why = String(err).includes("guest_login_wall")
+        ? isAr
+          ? "المنصة ما تعطي بياناته بدون تسجيل دخول حالياً."
+          : "The platform is not sharing it without a login right now."
+        : formatFriendlyError(err, locale);
       setSearchError(
         isAr
-          ? "تمت إضافة الحساب. تعذر جلب الصورة تلقائياً عبر الوضع المجاني ($0) حالياً."
-          : "Account added. Free Public Guest ($0) could not fetch avatar right now.",
+          ? `انضاف الحساب بدون صورة، وتقدر تكمل عادي. ${why}`
+          : `Account added without a picture; you can continue. ${why}`,
       );
     } finally {
       setSearching(false);

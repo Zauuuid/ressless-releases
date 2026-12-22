@@ -320,7 +320,8 @@ describe("V2 Smoked-Glass Experience (Live Data, Zero Mock)", () => {
     );
 
     // Leave investigator empty and start -> confirm cost modal
-    fireEvent.click(screen.getByText("Start Live Expansion"));
+    fireEvent.click(screen.getByText(enMessages.v2Flow.nextButton));
+    fireEvent.click(screen.getByText("Start search"));
     await waitFor(() => {
       expect(screen.getByTestId("cost-confirm-modal")).toBeTruthy();
     });

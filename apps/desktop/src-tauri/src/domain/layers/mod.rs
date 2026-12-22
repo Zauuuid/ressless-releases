@@ -331,6 +331,8 @@ pub struct LayersDashboardDto {
     pub max_investigator_depth_reached: i64,
     pub pending_count: usize,
     pub expanded_count: usize,
+    /// account id -> @handle, so screens never show internal ids.
+    pub handles: std::collections::HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

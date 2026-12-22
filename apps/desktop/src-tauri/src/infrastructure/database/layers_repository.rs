@@ -363,7 +363,7 @@ impl Database {
         let conn = self.lock_conn()?;
         conn.query_row(
             "SELECT COUNT(*) FROM investigation_account_sides
-             WHERE investigation_id = ?1 AND expansion_status IN ('expanded', 'partially_expanded')",
+             WHERE investigation_id = ?1 AND expansion_status IN ('expanded', 'partial')",
             params![investigation_id],
             |r| r.get(0),
         )

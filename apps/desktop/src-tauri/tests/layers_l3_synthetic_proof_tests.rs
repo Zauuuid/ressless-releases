@@ -1107,3 +1107,73 @@ fn s21_independent_path_groups_persisted_and_ranked() {
         ]
     );
 }
+
+#[test]
+fn rerun_does_not_search_the_same_accounts_again_and_merges_identity() {
+    let db = setup_db();
+    let now = "2026-12-20T12:00:00Z";
+    let clock = FixedClock::new(now);
+    seed_investigation(&db, "rerun", now);
+    let t = seed_account(&db, "instagram", "target_r", now);
+    let i = seed_account(&db, "instagram", "me_r", now);
+    // The provider returns the investigator with a platform id; we typed only the handle.
+    let mut me_with_id = nb("Me_R", "follows");
+    me_with_id.platform_account_id = Some("42".to_string());
+    let source = MockSyntheticSource::new("mock").with_neighbors("target_r", vec![me_with_id]);
+    let engine = BidirectionalLayersEngine::new(&db, &clock, 3600);
+    let mut budget = default_budget("rerun", now);
+    budget.max_target_depth = 1;
+    budget.max_investigator_depth = 1;
+
+    engine
+        .initialize_investigation("rerun", &t.id, &i.id, &budget)
+        .unwrap();
+    let first = engine
+        .run_assisted_session("rerun", &source, &DiscoveryControl::new())
+        .unwrap();
+    assert_eq!(first.expansions_performed, 2);
+    assert_eq!(first.directed_paths_found, 1, "one person must be one node");
+
+    engine
+        .initialize_investigation("rerun", &t.id, &i.id, &budget)
+        .unwrap();
+    let second = engine
+        .run_assisted_session("rerun", &source, &DiscoveryControl::new())
+        .unwrap();
+    assert_eq!(second.expansions_performed, 0);
+    assert_eq!(source.calls.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn rate_limit_stops_the_run_and_keeps_the_account_retryable() {
+    struct Limited(AtomicUsize);
+    impl DiscoverySource for Limited {
+        fn source_id(&self) -> &str {
+            "limited"
+        }
+        fn fetch_neighbors(&self, _: &Account, _: &[String], _: Option<&str>) -> NeighborPageResult {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            NeighborPageResult::TransientFailure {
+                error_code: "rate_limited",
+            }
+        }
+    }
+    let db = setup_db();
+    let now = "2026-12-20T12:00:00Z";
+    let clock = FixedClock::new(now);
+    seed_investigation(&db, "limit", now);
+    let t = seed_account(&db, "instagram", "target_l", now);
+    let i = seed_account(&db, "instagram", "me_l", now);
+    let engine = BidirectionalLayersEngine::new(&db, &clock, 3600);
+    engine
+        .initialize_investigation("limit", &t.id, &i.id, &default_budget("limit", now))
+        .unwrap();
+    let source = Limited(AtomicUsize::new(0));
+    for calls in 1..=2 {
+        let out = engine
+            .run_assisted_session("limit", &source, &DiscoveryControl::new())
+            .unwrap();
+        assert_eq!(out.stop_reason, LayersStopReason::RateLimited);
+        assert_eq!(source.0.load(Ordering::SeqCst), calls);
+    }
+}

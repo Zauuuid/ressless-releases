@@ -212,21 +212,37 @@ impl SecretStore for OsSecretStore {
     }
 }
 
+/// macOS Keychain and Linux Secret Service.
 #[cfg(not(target_os = "windows"))]
 impl SecretStore for OsSecretStore {
-    fn set_secret(&self, key: &str, _value: &str) -> Result<(), DomainError> {
-        let _ = Self::target_name(key)?;
-        Err(DomainError::StorageFailure)
+    fn set_secret(&self, key: &str, value: &str) -> Result<(), DomainError> {
+        Self::entry(key)?
+            .set_password(value)
+            .map_err(|_| DomainError::StorageFailure)
     }
 
     fn get_secret(&self, key: &str) -> Result<Option<String>, DomainError> {
-        let _ = Self::target_name(key)?;
-        Ok(None)
+        match Self::entry(key)?.get_password() {
+            Ok(value) => Ok(Some(value)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(_) => Err(DomainError::StorageFailure),
+        }
     }
 
     fn delete_secret(&self, key: &str) -> Result<bool, DomainError> {
-        let _ = Self::target_name(key)?;
-        Ok(false)
+        match Self::entry(key)?.delete_credential() {
+            Ok(()) => Ok(true),
+            Err(keyring::Error::NoEntry) => Ok(false),
+            Err(_) => Err(DomainError::StorageFailure),
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+impl OsSecretStore {
+    fn entry(key: &str) -> Result<keyring::Entry, DomainError> {
+        keyring::Entry::new("ressless", &Self::target_name(key)?)
+            .map_err(|_| DomainError::StorageFailure)
     }
 }
 

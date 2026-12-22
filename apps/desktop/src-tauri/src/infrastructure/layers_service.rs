@@ -52,6 +52,12 @@ pub fn build_layers_dashboard(
     let total_relationships = db
         .list_relationships_involving_accounts(&all_account_ids)?
         .len();
+    let mut handles = std::collections::HashMap::new();
+    for id in &all_account_ids {
+        if let Some(handle) = db.get_account(id)?.and_then(|a| a.primary_handle) {
+            handles.insert(id.clone(), handle);
+        }
+    }
 
     let max_target_depth_reached = target_side_states
         .iter()
@@ -95,6 +101,7 @@ pub fn build_layers_dashboard(
         max_investigator_depth_reached,
         pending_count,
         expanded_count,
+        handles,
     })
 }
 

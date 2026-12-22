@@ -31,7 +31,7 @@ export function CostConfirmModal({
 }: CostConfirmModalProps) {
   if (!details) return null;
   const isAr = locale === "ar";
-  const title = isAr ? "تأكيد استهلاك رصيد API" : "Confirm Paid API Spend";
+  const title = isAr ? "تأكيد التكلفة" : "Confirm cost";
 
   const rows = [
     { label: isAr ? "الإجراء" : "Action", value: details.actionTitle },
@@ -44,11 +44,7 @@ export function CostConfirmModal({
       ),
     },
     {
-      label: isAr ? "المزود" : "Provider",
-      value: <span className="capitalize">{details.provider}</span>,
-    },
-    {
-      label: isAr ? "عدد الطلبات" : "Requests",
+      label: isAr ? "حسابات نفحصها" : "Accounts checked",
       value: <Ltr>{details.estimatedRequests}</Ltr>,
     },
     ...(details.remainingUsd !== null
@@ -81,9 +77,7 @@ export function CostConfirmModal({
         <div>
           <h3 className="text-base font-semibold">{title}</h3>
           <p className="text-xs text-muted-foreground">
-            {isAr
-              ? "هذا الإجراء سيستخدم رصيد مزود مدفوع"
-              : "This action will consume paid provider credits"}
+            {isAr ? "بينخصم من رصيدك" : "This uses your paid credit"}
           </p>
         </div>
       </div>
@@ -93,7 +87,7 @@ export function CostConfirmModal({
           {isAr ? "التكلفة التقديرية" : "Estimated cost"}
         </span>
         <Ltr className="font-mono-code text-2xl font-medium text-warn">
-          ~${details.estimatedUsd.toFixed(3)}
+          ~${details.estimatedUsd.toFixed(2)}
         </Ltr>
       </div>
 
