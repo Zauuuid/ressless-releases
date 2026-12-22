@@ -67,17 +67,18 @@ pub fn compute_snapshot_diff(
         };
     };
 
-    let biography_changed = prev_snap.biography.as_deref().unwrap_or("")
-        != curr.biography.as_deref().unwrap_or("");
-    let display_name_changed = prev_snap.display_name.as_deref().unwrap_or("")
-        != curr.display_name.as_deref().unwrap_or("");
-    let avatar_changed = prev_snap.avatar_url.as_deref().unwrap_or("")
-        != curr.avatar_url.as_deref().unwrap_or("");
-    let followers_delta =
-        curr.followers_count.unwrap_or(0) - prev_snap.followers_count.unwrap_or(0);
-    let following_delta =
-        curr.following_count.unwrap_or(0) - prev_snap.following_count.unwrap_or(0);
-    let posts_delta = curr.media_count.unwrap_or(0) - prev_snap.media_count.unwrap_or(0);
+    // A field one side does not have is unknown, not a change.
+    fn changed<T: PartialEq>(a: &Option<T>, b: &Option<T>) -> bool {
+        a.is_some() && b.is_some() && a != b
+    }
+    let delta = |a: Option<i64>, b: Option<i64>| a.zip(b).map_or(0, |(a, b)| b - a);
+
+    let biography_changed = changed(&prev_snap.biography, &curr.biography);
+    let display_name_changed = changed(&prev_snap.display_name, &curr.display_name);
+    let avatar_changed = changed(&prev_snap.avatar_url, &curr.avatar_url);
+    let followers_delta = delta(prev_snap.followers_count, curr.followers_count);
+    let following_delta = delta(prev_snap.following_count, curr.following_count);
+    let posts_delta = delta(prev_snap.media_count, curr.media_count);
     let privacy_changed = prev_snap.is_private != curr.is_private;
     let verified_changed = prev_snap.is_verified != curr.is_verified;
 

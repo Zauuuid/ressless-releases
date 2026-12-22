@@ -862,6 +862,14 @@ fn account_monitor_crud_and_diff_engine_work_offline() {
     assert!(diff.biography_changed);
     assert_eq!(diff.followers_delta, 12);
 
+    // A source that returns less must not look like a change.
+    let poorer = AccountProfileSnapshot {
+        biography: None,
+        followers_count: None,
+        ..snap1.clone()
+    };
+    assert!(!compute_snapshot_diff(Some(&snap1), &poorer).has_changes);
+
     let updated = db
         .record_monitor_check(
             "mon-1",
