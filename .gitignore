@@ -1,0 +1,61 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.target/
+target/
+coverage/
+playwright-report/
+test-results/
+
+# Local application data (never commit user records)
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+/data/
+/local-data/
+/user-data/
+/exports/
+/archives/
+/cache/
+
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# Browser profiles / auth state
+.browser-profile/
+browser-data/
+storage-state.json
+cookies.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Graphify transient cache (keep report/graph only if reviewed and intentionally committed)
+graphify-out/cache/
+graphify-out/graph.html
+graphify-out/.graphify_*
+.graphify_python
+.graphify_root
+
+# Pack archive
+Ressless-pack.zip
+
+# Rust / Tauri generated output
+src-tauri/target/
+apps/*/src-tauri/target/

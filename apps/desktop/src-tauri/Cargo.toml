@@ -1,0 +1,49 @@
+[package]
+name = "desktop"
+version = "0.3.0"
+description = "RessLess local-first desktop application"
+authors = ["RessLess"]
+edition = "2024"
+default-run = "RessLess"
+
+[[bin]]
+name = "RessLess"
+path = "src/main.rs"
+
+[lib]
+name = "desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.43", features = ["bundled", "backup"] }
+rusqlite_migration = "2.9.0"
+uuid = { version = "1.29", features = ["v7", "serde"] }
+time = { version = "0.3", features = ["formatting", "parsing", "serde-well-known"] }
+thiserror = "2.0"
+sha2 = "0.11"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+window-vibrancy = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+
+[dev-dependencies]
+tempfile = "3.27"
+
+[lints.clippy]
+# Existing public API shapes; renaming them is refactoring, not linting.
+should_implement_trait = "allow"
+too_many_arguments = "allow"
+type_complexity = "allow"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

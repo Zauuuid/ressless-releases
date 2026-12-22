@@ -1,0 +1,26 @@
+{
+  "name": "ressless-workspace",
+  "version": "0.3.0",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=12.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @ressless/desktop dev",
+    "build": "pnpm --filter @ressless/desktop build",
+    "lint": "pnpm --filter @ressless/desktop lint",
+    "format": "pnpm --filter @ressless/desktop format",
+    "format:check": "pnpm --filter @ressless/desktop format:check",
+    "typecheck": "pnpm --filter @ressless/desktop typecheck",
+    "test": "pnpm --filter @ressless/desktop test",
+    "test:rust": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml",
+    "tauri:dev": "pnpm --filter @ressless/desktop tauri dev",
+    "tauri:build": "pnpm --filter @ressless/desktop tauri build",
+    "version:check": "node scripts/version-sync.mjs --check",
+    "version:sync": "node scripts/version-sync.mjs --sync",
+    "version:test": "node --test scripts/version-sync.test.mjs",
+    "check": "pnpm version:check && pnpm version:test && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:rust"
+  }
+}

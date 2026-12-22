@@ -1,0 +1,794 @@
+@import "tailwindcss";
+
+/* Semantic utilities (bg-primary, text-ice, border-line...). `inline` keeps the
+ * var() reference, so each utility follows whichever theme scope it sits in. */
+@theme inline {
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-ice: var(--ice);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-inset: var(--inset-bg);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+}
+
+@theme {
+  /* Smallest text allowed in the V2 interface (12px) */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.5;
+}
+
+/* ============================================================================
+ * RESSLESS CENTRAL DESIGN TOKENS (3-Layer Architecture)
+ * Binding Reference: https://tweakcn.com/themes/cmqcc0ezq000604l829v82n75
+ * ============================================================================ */
+
+:root {
+  /* 1. Primitive & Theme Tokens (Dark Default) */
+  --theme-bg-rgb: 7, 9, 10;
+  --chrome-rgb: 9, 11, 10;
+  --popover-rgb: 14, 18, 16;
+  --glass-rgb: 18, 23, 21;
+  --window-opacity: 0.78;
+
+  --background: #07090a;
+  --foreground: #e2e8e4;
+  --primary: #5b8265;
+  --primary-hover: #6b9676;
+  --primary-foreground: #ffffff;
+  --secondary: #161d1a;
+  --secondary-foreground: #d4dcd7;
+  --accent: #243329;
+  --accent-foreground: #ffffff;
+
+  --card: #121715;
+  --card-elevated: #18201c;
+  --card-foreground: #e2e8e4;
+  --popover: #0e1210;
+  --popover-foreground: #e2e8e4;
+  --muted: #18201c;
+  --muted-foreground: #8fa196;
+
+  --border: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --input: rgba(12, 16, 14, 0.65);
+  --ring: #6b9e78;
+
+  --destructive: #7f1d1d;
+  --destructive-foreground: #ffffff;
+  --success: #4f6c56;
+  --warning: #c8a24b;
+  --danger: #7f1d1d;
+
+  --chart-1: #4f6c56;
+  --chart-2: #3e5242;
+  --chart-3: #2a372c;
+  --chart-4: #6b8771;
+  --chart-5: #8ba190;
+
+  --sidebar: #111111;
+  --sidebar-foreground: #d1d5db;
+  --sidebar-primary: #4f6c56;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1e1e1e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1e1e1e;
+  --sidebar-ring: #4f6c56;
+
+  /* 2. Spacing Scale (4px / 8px system) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* 3. Component Sizing Tokens */
+  --control-h-sm: 32px;
+  --control-h-md: 36px;
+  --control-h-lg: 44px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --rail-width: 72px;
+  --nav-item-size: 44px;
+  --titlebar-height: 48px;
+  --dialog-width-sm: 400px;
+  --dialog-width-md: 480px;
+  --dialog-width-lg: 600px;
+  --popover-width: 264px;
+
+  /* 4. Border Radius Tokens */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+
+  /* 5. Shadow, Elevation, Blur & Glass Tokens */
+  --elevation-0: none;
+  --elevation-1:
+    0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+  --elevation-2:
+    0 8px 24px -6px rgba(0, 0, 0, 0.56), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --elevation-3:
+    0 16px 38px -10px rgba(0, 0, 0, 0.68), 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+  --elevation-4:
+    0 24px 60px -12px rgba(0, 0, 0, 0.78), 0 8px 20px -6px rgba(0, 0, 0, 0.55);
+
+  --blur-sm: 8px;
+  --blur-md: 16px;
+  --blur-lg: 24px;
+
+  --glass-bg: rgba(var(--glass-rgb), 0.76);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --popover-bg: rgba(var(--popover-rgb), 0.92);
+  --modal-bg: rgba(var(--popover-rgb), 0.96);
+  --chrome-bg: rgba(var(--chrome-rgb), 0.84);
+  --scrim-bg: rgba(8, 8, 8, 0.68);
+
+  /* 6. Animation & Transition Tokens */
+  --font-scale: 1;
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-slow: 280ms;
+  --motion-duration: var(--duration-normal);
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* 7. Z-Index Layers */
+  --z-backdrop: 0;
+  --z-base: 10;
+  --z-sticky: 20;
+  --z-rail: 30;
+  --z-titlebar: 40;
+  --z-popover: 50;
+  --z-modal: 60;
+  --z-tooltip: 70;
+
+  /* 8. Compatibility Semantic Aliases */
+  --text: var(--foreground);
+  --text-muted: var(--muted-foreground);
+  --accent-strong: var(--chart-4);
+  --accent-glow: rgba(79, 108, 86, 0.22);
+  --accent-secondary-glow: rgba(58, 69, 61, 0.18);
+  --on-accent: var(--primary-foreground);
+  --inset-bg: #181818;
+  --input-bg: var(--input);
+  --shadow-card: var(--elevation-1);
+  --shadow-elevated: var(--elevation-3);
+}
+
+[data-color-mode="light"] {
+  --glass-border: rgba(28, 31, 29, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --scrim-bg: rgba(18, 22, 19, 0.42);
+  --inset-bg: #f1f3f1;
+  --elevation-1:
+    0 1px 3px rgba(15, 23, 18, 0.08), 0 4px 12px -4px rgba(15, 23, 18, 0.08);
+  --elevation-2:
+    0 8px 22px -6px rgba(15, 23, 18, 0.12),
+    0 2px 6px -2px rgba(15, 23, 18, 0.06);
+  --elevation-3:
+    0 16px 34px -10px rgba(15, 23, 18, 0.16),
+    0 4px 12px -4px rgba(15, 23, 18, 0.08);
+  --elevation-4:
+    0 24px 56px -12px rgba(15, 23, 18, 0.22),
+    0 8px 20px -6px rgba(15, 23, 18, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: calc(16px * var(--font-scale));
+  background: transparent;
+}
+
+body {
+  margin: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family:
+    "Plus Jakarta Sans", "Thmanyah Sans", "Vazirmatn", system-ui, sans-serif;
+  line-height: 1.58;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+html[lang="ar"] body,
+html[lang="ar"] .font-display,
+html[lang="ar"] .type-display,
+html[lang="ar"] .type-page-title,
+html[lang="ar"] .type-section-title {
+  font-family: "Thmanyah Sans", "Vazirmatn", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+html[lang="en"] body,
+html[lang="en"] .font-display,
+html[lang="en"] .type-display,
+html[lang="en"] .type-page-title,
+html[lang="en"] .type-section-title {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+/* ============================================================================
+ * TYPOGRAPHY HIERARCHY
+ * ============================================================================ */
+.font-display {
+  font-family:
+    "Plus Jakarta Sans", "Thmanyah Sans", "Vazirmatn", system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono-code,
+.hash-code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.hash-code {
+  font-size: 0.76rem;
+  word-break: break-all;
+  color: var(--chart-4);
+}
+
+.type-display {
+  font-family:
+    "Plus Jakarta Sans", "Thmanyah Sans", "Vazirmatn", system-ui, sans-serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.type-page-title {
+  font-family:
+    "Plus Jakarta Sans", "Thmanyah Sans", "Vazirmatn", system-ui, sans-serif;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+}
+
+.type-section-title {
+  font-family:
+    "Plus Jakarta Sans", "Thmanyah Sans", "Vazirmatn", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+.type-subheading {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.type-body {
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.type-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.type-caption {
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0.005em;
+}
+
+.type-metadata {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+
+.bidi-isolate {
+  unicode-bidi: isolate;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+    --motion-duration: 0ms;
+  }
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+}
+
+[data-reduced-motion="true"] {
+  --duration-fast: 0ms;
+  --duration-normal: 0ms;
+  --duration-slow: 0ms;
+  --motion-duration: 0ms;
+}
+
+[data-reduced-motion="true"] .skeleton-shimmer {
+  animation: none !important;
+}
+
+/* ============================================================================
+ * WINDOW & SURFACE VARIANTS (Solid Core + Selective Glass)
+ * ============================================================================ */
+.ressless-window {
+  background-color: rgba(var(--theme-bg-rgb), var(--window-opacity));
+  border: 1px solid var(--border);
+}
+
+/* Standard Card: Solid charcoal surface for maximum legibility */
+.surface-standard {
+  position: relative;
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  box-shadow: var(--elevation-1);
+}
+
+/* Elevated Card: Solid elevated charcoal surface */
+.surface-elevated {
+  position: relative;
+  background-color: var(--card-elevated);
+  color: var(--card-foreground);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--elevation-2);
+}
+
+/* Glass Card: Selective frosted translucent surface with crisp hairline */
+.surface-glass {
+  position: relative;
+  background: var(--glass-bg);
+  color: var(--card-foreground);
+  backdrop-filter: blur(var(--blur-md)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(140%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--elevation-2);
+}
+
+/* Interactive Card: Solid charcoal with restrained hover border & lift */
+.surface-interactive {
+  position: relative;
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  box-shadow: var(--elevation-1);
+  transition:
+    border-color var(--duration-normal) var(--ease-standard),
+    box-shadow var(--duration-normal) var(--ease-standard),
+    background-color var(--duration-normal) var(--ease-standard);
+}
+
+.surface-interactive:hover {
+  border-color: var(--ring);
+  background-color: var(--card-elevated);
+  box-shadow: var(--elevation-2);
+}
+
+/* Popover Surface: Frosted floating menu/tooltip */
+.surface-popover {
+  background: var(--popover-bg);
+  color: var(--popover-foreground);
+  backdrop-filter: blur(var(--blur-md)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(140%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--glass-highlight), var(--elevation-3);
+}
+
+/* Modal Surface: High-elevation frosted dialog */
+.surface-modal {
+  background: var(--modal-bg);
+  color: var(--popover-foreground);
+  backdrop-filter: blur(var(--blur-lg)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--blur-lg)) saturate(150%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--glass-highlight), var(--elevation-4);
+}
+
+/* Backward-compatible bridges for existing views (solid by default) */
+.spatial-card {
+  position: relative;
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  box-shadow: var(--elevation-1);
+  transition: border-color var(--duration-normal) var(--ease-standard);
+}
+
+.spatial-card:hover {
+  border-color: var(--border-strong);
+}
+
+.spatial-card-elevated {
+  position: relative;
+  background: var(--popover-bg);
+  color: var(--popover-foreground);
+  backdrop-filter: blur(var(--blur-md)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(140%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--glass-highlight), var(--elevation-3);
+}
+
+.spatial-inset {
+  background-color: var(--inset-bg);
+  border: 1px solid var(--border);
+  transition: border-color var(--duration-normal) var(--ease-standard);
+}
+
+.spatial-inset:hover {
+  border-color: var(--border-strong);
+}
+
+.spatial-spotlight {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--duration-normal) var(--ease-standard);
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(79, 108, 86, 0.14),
+    transparent 68%
+  );
+}
+
+.surface-glass:hover > .spatial-spotlight,
+.surface-interactive:hover > .spatial-spotlight {
+  opacity: 1;
+}
+
+.glass-input {
+  width: 100%;
+  height: var(--control-h-md);
+  background-color: var(--input);
+  color: var(--foreground);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-3);
+  font: inherit;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.glass-input:focus {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* Skeleton shimmer */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.skeleton-shimmer {
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+/* Custom sleek scrollbar for Windows WebView2 */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* ============================================================================
+ * V2: near-black layers, wide display type, glass only on what floats
+ * Depth comes from four greys (frame > panel > card > raised), not borders.
+ * Every V2 colour, radius and text size comes from this scope. Portalled
+ * content (dialogs, menus) must carry `.v2-theme` too.
+ * ============================================================================ */
+.v2-theme {
+  --frame-rgb: 0, 0, 0;
+  --surface-panel: #0b0b0d;
+  --surface-card: #151517;
+  --surface-raised: #222225;
+  --surface-hover: #2c2c30;
+
+  --foreground: #f4f4f6;
+  --muted-foreground: #9b9ba3;
+  --primary: #7db0ff;
+  --primary-hover: #96c0ff;
+  --primary-foreground: #08111f;
+  --ring: #7db0ff;
+  --ice: #a9cbff;
+  --success: #7db0ff;
+  --warn: #f5cf6b;
+  --danger: #ff9b95;
+  --destructive: #c9362f;
+  --destructive-foreground: #ffffff;
+  --accent: #1e3a5f;
+  --accent-foreground: #f4f4f6;
+  --accent-glow: rgba(125, 176, 255, 0.28);
+
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --fill: var(--surface-raised);
+  --fill-strong: var(--surface-hover);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-raised);
+  --input: var(--surface-raised);
+  --inset-bg: var(--surface-card);
+  --scrim-bg: rgba(0, 0, 0, 0.6);
+  --modal-bg: rgba(24, 24, 27, 0.86);
+  --popover-foreground: var(--foreground);
+  --elevation-1: 0 0 #0000;
+
+  --chart-1: #7db0ff;
+  --chart-2: #a9cbff;
+  --chart-3: #5b8fe0;
+  --chart-4: #c9c9d1;
+  --chart-5: #6f6f78;
+
+  /* Concentric radii: controls 10, blocks 12, panels 18 */
+  --radius-sm: 9px;
+  --radius-md: 10px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 18px;
+
+  /* Labels read at 13px; `text-2xs` (12px) is the floor */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+}
+
+/* Bundled fonts only: the app's CSP blocks remote ones. Latin faces come
+ * first and carry no Arabic, so each script lands on its own face. */
+html[lang] .v2-theme,
+html[lang] .v2-theme .font-mono-code {
+  font-family: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+html[lang] .v2-theme .font-mono-code {
+  font-variant-numeric: tabular-nums;
+}
+html[lang] .v2-theme .font-display {
+  font-family:
+    "Mona Sans Variable", "Alexandria Variable", system-ui, sans-serif;
+  font-stretch: 125%;
+}
+
+/* Controls are told apart by their fill; edges show only on focus and error */
+.v2-theme [data-variant] {
+  border-color: transparent;
+}
+.v2-theme input:not(:focus, [data-error="true"]) {
+  border-color: transparent;
+}
+
+@media (prefers-contrast: more) {
+  .v2-theme {
+    --muted-foreground: #d6d6dc;
+    --border: rgba(255, 255, 255, 0.34);
+    --border-strong: rgba(255, 255, 255, 0.55);
+  }
+  .v2-theme [data-variant],
+  .v2-theme input:not(:focus, [data-error="true"]) {
+    border-color: var(--border-strong);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .v2-theme {
+    --modal-bg: #18181b;
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .v2-theme {
+    --modal-bg: #18181b;
+  }
+}
+
+/* In the components layer so that utilities on the element can still win */
+@layer components {
+  /* Floor of 0.97 keeps the frame darker than the panel over any wallpaper */
+  .v2-black-base {
+    background-color: rgba(
+      var(--frame-rgb),
+      max(var(--window-opacity, 0.97), 0.97)
+    );
+  }
+
+  .v2-panel {
+    background: var(--surface-panel);
+    border-radius: var(--radius-2xl);
+  }
+
+  .v2-card {
+    background: var(--surface-card);
+  }
+
+  /* Block inside a card */
+  .v2-inset {
+    /* Controls inside step up one grey so they stay visible */
+    --input: #303035;
+    --fill: #303035;
+    --fill-strong: #3a3a40;
+    --secondary: #303035;
+    background: var(--surface-raised);
+    border-radius: var(--radius-xl);
+  }
+
+  /* Selected */
+  .v2-tint {
+    background: color-mix(in srgb, var(--primary) 13%, var(--surface-raised));
+    box-shadow: inset 0 0 0 1.5px var(--primary);
+  }
+
+  /* Selectable card or row */
+  .v2-choice {
+    background: var(--surface-raised);
+    transition:
+      background-color var(--duration-normal) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-standard);
+  }
+  .v2-choice:hover {
+    background: var(--surface-hover);
+  }
+  .v2-choice:active {
+    transform: scale(0.985);
+  }
+
+  /* Artwork for a profile without a photo: its tint, lit, under a halftone */
+  .v2-cover {
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.13) 1.1px, transparent 1.5px),
+      radial-gradient(
+        70% 60% at 82% 4%,
+        rgba(125, 176, 255, 0.42),
+        transparent 70%
+      ),
+      radial-gradient(80% 70% at 8% 104%, rgba(0, 0, 0, 0.62), transparent 74%);
+    background-size:
+      8px 8px,
+      auto,
+      auto;
+  }
+
+  .v2-progress-indeterminate {
+    width: 40%;
+    animation: v2-slide 1.3s ease-in-out infinite;
+  }
+
+  .v2-modal-scrim {
+    animation: v2-fade var(--duration-slow) var(--ease-standard);
+  }
+  .v2-modal-panel {
+    animation: v2-rise var(--duration-slow) var(--ease-standard);
+  }
+}
+
+@keyframes v2-slide {
+  from {
+    margin-inline-start: -40%;
+  }
+  to {
+    margin-inline-start: 100%;
+  }
+}
+@keyframes v2-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes v2-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+/* Pure GPU-composited animations for Layer 2 (zero main-thread jank) */
+@keyframes v2-drift-x {
+  0%,
+  100% {
+    transform: translate3d(-34px, 0, 0);
+  }
+  50% {
+    transform: translate3d(38px, 0, 0);
+  }
+}
+
+@keyframes v2-drift-y {
+  0%,
+  100% {
+    transform: translate3d(0, -24px, 0);
+  }
+  50% {
+    transform: translate3d(0, 28px, 0);
+  }
+}
+
+@keyframes v2-drift-rot {
+  0%,
+  100% {
+    transform: rotate(-3.5deg) scale(0.97);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.03);
+  }
+}
+
+.v2-gpu-drift-x {
+  will-change: transform;
+  animation: v2-drift-x 37s ease-in-out infinite;
+}
+
+.v2-gpu-drift-y {
+  will-change: transform;
+  animation: v2-drift-y 29s ease-in-out infinite;
+}
+
+.v2-gpu-drift-rot {
+  will-change: transform;
+  animation: v2-drift-rot 43s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-gpu-drift-x,
+  .v2-gpu-drift-y,
+  .v2-gpu-drift-rot {
+    animation: none !important;
+  }
+  .v2-progress-indeterminate {
+    width: 100%;
+    animation: v2-fade 1.2s ease-in-out infinite alternate;
+  }
+}
+
+[data-reduced-motion="true"] .v2-gpu-drift-x,
+[data-reduced-motion="true"] .v2-gpu-drift-y,
+[data-reduced-motion="true"] .v2-gpu-drift-rot {
+  animation: none;
+}

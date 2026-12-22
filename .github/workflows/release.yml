@@ -1,0 +1,53 @@
+name: Release
+
+# Push a tag like v0.3.0 to build the installer and save it as a DRAFT on the public releases repo.
+# Needs the secret RELEASES_TOKEN (fine-grained, Contents: write on ressless-releases only).
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    # The public repo holds a source snapshot; releases are built only from the private one.
+    if: github.repository == 'Zauuuid/ressless'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy
+
+      - name: Tag must match VERSION and have release notes
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(tr -d '[:space:]' < VERSION)"
+          test -f "docs/release-notes/$GITHUB_REF_NAME.md"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm tauri:build
+
+      - name: Draft release with checksum
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          setup=$(ls apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe)
+          sha=$(sha256sum "$setup" | cut -d' ' -f1)
+          { cat "docs/release-notes/$GITHUB_REF_NAME.md"; printf '\n\nSHA-256: %s\n' "$sha"; } > notes.md
+          gh release create "$GITHUB_REF_NAME" "$setup" -R Zauuuid/ressless-releases \
+            --draft --title "RessLess $GITHUB_REF_NAME" --notes-file notes.md
