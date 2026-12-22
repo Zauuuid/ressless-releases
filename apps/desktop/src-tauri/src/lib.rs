@@ -1499,7 +1499,7 @@ pub fn run() {
 
             #[cfg(target_os = "windows")]
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window_vibrancy::apply_acrylic(&window, Some((10, 12, 16, 135)))
+                let _ = window_vibrancy::apply_acrylic(&window, Some((10, 12, 16, 1)))
                     .or_else(|_| window_vibrancy::apply_mica(&window, Some(true)));
             }
 

@@ -672,17 +672,74 @@ html[lang] .v2-theme .font-display {
 
 /* In the components layer so that utilities on the element can still win */
 @layer components {
-  /* Floor of 0.97 keeps the frame darker than the panel over any wallpaper */
+  /* Glass frame: the blurred desktop shows behind the rail and the title bar */
   .v2-black-base {
-    background-color: rgba(
-      var(--frame-rgb),
-      max(var(--window-opacity, 0.97), 0.97)
-    );
+    --rim: rgba(150, 190, 255, 0.16);
+    --rim-end: rgba(150, 190, 255, 0.12);
+    --hair: rgba(255, 255, 255, 0.08);
+    background-color: rgba(8, 11, 20, 0.74);
+  }
+  [data-color-mode="light"] .v2-black-base {
+    --rim: #ffffff;
+    --rim-end: rgba(255, 255, 255, 0.9);
+    --hair: rgba(20, 40, 90, 0.1);
+    background-color: rgba(246, 248, 253, 0.62);
+  }
+  .v2-black-base::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 1px;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        135deg,
+        var(--rim),
+        transparent 28%,
+        transparent 68%,
+        var(--rim-end)
+      ),
+      linear-gradient(var(--hair), var(--hair));
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  @media (prefers-contrast: more) {
+    .v2-black-base,
+    [data-color-mode="light"] .v2-black-base {
+      background-color: rgb(var(--frame-rgb));
+    }
+    .v2-theme .v2-panel {
+      background: var(--surface-panel);
+    }
+  }
+  /* Small text on the frame sits on the desktop's colours */
+  .v2-frame-text {
+    --muted-foreground: #c3c7d2;
+  }
+  [data-color-mode="light"] .v2-frame-text {
+    --muted-foreground: #1b2230;
+  }
+  .v2-frame-text [aria-current="page"]:not(:has(img, .v2-cover)) {
+    background: rgba(255, 255, 255, 0.13);
+    box-shadow:
+      inset 0 1px 0 var(--rim),
+      inset 0 0 0 1px var(--hair);
+  }
+  [data-color-mode="light"]
+    .v2-frame-text
+    [aria-current="page"]:not(:has(img, .v2-cover)) {
+    background: rgba(255, 255, 255, 0.85);
   }
 
   .v2-panel {
-    background: var(--surface-panel);
+    background: rgba(10, 13, 22, 0.62);
     border-radius: var(--radius-2xl);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);
+  }
+  [data-color-mode="light"] .v2-panel {
+    background: rgba(255, 255, 255, 0.6);
   }
 
   .v2-card {
@@ -766,10 +823,11 @@ html[lang] .v2-theme .font-display {
     --letter: #cfe2ff;
     --letter-opacity: 0.17;
     --scrim: rgba(7, 10, 20, 0.42);
-    --rim-lit: rgba(255, 255, 255, 0.95);
-    --rim-dim: rgba(255, 255, 255, 0.1);
-    --rim-glow: rgba(200, 224, 255, 0.5);
-    --rim-inner: rgba(170, 205, 255, 0.35);
+    /* Soft blue, not white: a bright 1px line shows stair steps on the corners */
+    --rim-lit: rgba(150, 190, 255, 0.3);
+    --rim-dim: rgba(150, 190, 255, 0.1);
+    --rim-glow: rgba(125, 176, 255, 0.16);
+    --rim-inner: rgba(125, 176, 255, 0.12);
     --sheen-start: rgba(255, 255, 255, 0.07);
     --sheen-end: rgba(125, 176, 255, 0.08);
     border-radius: var(--radius-2xl);
@@ -783,8 +841,8 @@ html[lang] .v2-theme .font-display {
     --scrim: rgba(255, 255, 255, 0.45);
     --rim-lit: #ffffff;
     --rim-dim: rgba(255, 255, 255, 0.45);
-    --rim-glow: rgba(255, 255, 255, 0.95);
-    --rim-inner: rgba(255, 255, 255, 0.95);
+    --rim-glow: rgba(255, 255, 255, 0.6);
+    --rim-inner: rgba(255, 255, 255, 0.5);
     --sheen-start: rgba(255, 255, 255, 0.4);
     --sheen-end: rgba(255, 255, 255, 0.4);
   }
@@ -818,15 +876,15 @@ html[lang] .v2-theme .font-display {
       var(--sheen-end)
     );
     box-shadow:
-      inset 0 0 22px -4px var(--rim-inner),
-      inset 7px 7px 16px -9px var(--rim-glow),
-      inset -7px -7px 16px -9px var(--rim-glow);
+      inset 0 0 40px -4px var(--rim-inner),
+      inset 8px 8px 28px -10px var(--rim-glow),
+      inset -8px -8px 28px -10px var(--rim-glow);
   }
   .v2-liquid-glass::before {
     content: "";
     position: absolute;
     inset: 0;
-    padding: 1.2px;
+    padding: 1px;
     border-radius: inherit;
     background: conic-gradient(
       from 315deg,
@@ -852,6 +910,28 @@ html[lang] .v2-theme .font-display {
   }
   [data-color-mode="light"] .v2-on-liquid {
     --muted-foreground: #3b4456;
+  }
+  .v2-on-liquid .v2-card {
+    background: rgba(10, 13, 22, 0.5);
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+  [data-color-mode="light"] .v2-on-liquid .v2-card {
+    background: rgba(255, 255, 255, 0.6);
+  }
+  .v2-on-liquid .v2-cover {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 12px 30px rgba(0, 0, 0, 0.22);
+  }
+  .v2-on-liquid [data-variant="primary"] {
+    --elevation-1:
+      inset 0 1px 0 rgba(255, 255, 255, 0.65),
+      0 8px 28px rgba(125, 176, 255, 0.55);
+  }
+  [data-color-mode="light"] .v2-on-liquid [data-variant="primary"] {
+    --elevation-1:
+      inset 0 1px 0 rgba(255, 255, 255, 0.65),
+      0 8px 28px rgba(47, 107, 224, 0.35);
   }
 
   .v2-progress-indeterminate {

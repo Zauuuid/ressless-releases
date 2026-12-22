@@ -24,7 +24,7 @@ import "./styles/tokens.css";
 
 // Only Windows draws a blur behind the transparent window; elsewhere paint it solid.
 if (!navigator.userAgent.includes("Windows")) {
-  document.documentElement.style.background = "#0b0b0d";
+  document.documentElement.style.background = "var(--background)";
 }
 
 createRoot(document.getElementById("root")!).render(

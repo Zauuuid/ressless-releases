@@ -16,7 +16,7 @@ export function V2Titlebar({ copy, stepLabel }: V2TitlebarProps) {
   return (
     <header
       data-tauri-drag-region
-      className="relative z-[var(--z-titlebar)] flex h-11 shrink-0 items-center select-none"
+      className="v2-frame-text relative z-[var(--z-titlebar)] flex h-11 shrink-0 items-center select-none"
     >
       <div
         data-tauri-drag-region

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { MotionConfig, useReducedMotion } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { version as packageVersion } from "../../package.json";
 import { appConfig, type SupportedLocale } from "../config/app.config";
@@ -64,7 +64,7 @@ export function App({ initialExperience }: AppProps = {}) {
     (import.meta.env.MODE === "test" ? "classic" : "v2-glass");
   const [experienceMode] = useState<ExperienceMode>(defaultExperience);
   const [v2SettingsOpen, setV2SettingsOpen] = useState<boolean>(false);
-  const [v2SettingsTab, setV2SettingsTab] = useState<SettingsTab>("general");
+  const [v2SettingsTab, setV2SettingsTab] = useState<SettingsTab>("language");
   const [newerVersion, setNewerVersion] = useState<string>();
   // Skipping is never saved, so the reminder returns on the next launch
   const [updateSkipped, setUpdateSkipped] = useState(false);
@@ -86,13 +86,11 @@ export function App({ initialExperience }: AppProps = {}) {
     brandConfig.typography.defaultScale,
   );
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
-  const systemReducedMotion = useReducedMotion();
-  // null follows the system until the user picks
+  // Moves by default: Windows often has animations off for speed. Settings can stop it.
   const [savedBackdropMotion, setSavedBackdropMotion] = useState<
     boolean | null
   >(null);
-  const backdropMotion =
-    savedBackdropMotion ?? !(reducedMotion || systemReducedMotion);
+  const backdropMotion = savedBackdropMotion ?? !reducedMotion;
 
   const [investigations, setInvestigations] = useState<InvestigationDto[]>([]);
   const [selectedInvestigation, setSelectedInvestigation] =
@@ -633,7 +631,7 @@ export function App({ initialExperience }: AppProps = {}) {
                 }
               }}
               onOpenApiSettings={() => openV2Settings("api-keys")}
-              onOpenSettings={() => openV2Settings("general")}
+              onOpenSettings={() => openV2Settings("language")}
               onOpenUpdates={() => openV2Settings("updates")}
               onToggleLocale={toggleLocale}
               onStepLabelChange={setV2StepLabel}

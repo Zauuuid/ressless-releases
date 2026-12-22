@@ -65,7 +65,7 @@ export function V2Rail({
   return (
     <nav
       aria-label={isAr ? "التنقل الرئيسي" : "Main navigation"}
-      className="flex w-[66px] shrink-0 flex-col items-center gap-1.5 pb-3"
+      className="v2-frame-text flex w-[66px] shrink-0 flex-col items-center gap-1.5 pb-3"
     >
       <RailButton
         label={copy.v2Flow.profilesTitle}

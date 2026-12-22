@@ -352,6 +352,7 @@ describe("V2 Smoked-Glass Experience (Live Data, Zero Mock)", () => {
         onClose={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
     expect(
       screen.getByRole("button", { name: "Dark" }).getAttribute("aria-pressed"),
     ).toBe("true");

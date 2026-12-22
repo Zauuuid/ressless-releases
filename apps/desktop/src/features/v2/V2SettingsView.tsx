@@ -7,6 +7,7 @@ import {
   KeyRound,
   Languages,
   MessageCircle,
+  Palette,
   X,
 } from "lucide-react";
 import type { ColorMode } from "../../config/brand.config";
@@ -21,7 +22,7 @@ import { V2Segmented } from "./V2Ui";
 import { V2UpdatesPanel } from "./V2UpdatesPanel";
 
 export type SettingsTab =
-  "general" | "api-keys" | "updates" | "storage" | "about";
+  "language" | "appearance" | "api-keys" | "updates" | "storage" | "about";
 
 type NavItem = { label: string; icon: typeof Languages } & (
   { id: SettingsTab } | { href: string }
@@ -49,7 +50,7 @@ export function V2SettingsView({
   locale,
   appVersion,
   dbSchemaVersion,
-  initialTab = "general",
+  initialTab = "language",
   newerVersion,
   colorMode,
   onChangeColorMode,
@@ -65,11 +66,15 @@ export function V2SettingsView({
     setActiveTab(initialTab);
   }, [initialTab]);
 
-  const generalLabel = isAr ? "اللغة والمظهر" : "Language & Appearance";
+  const languageLabel = isAr ? "اللغة" : "Language";
+  const appearanceLabel = isAr ? "المظهر" : "Appearance";
   const groups: { label: string; items: NavItem[] }[] = [
     {
       label: isAr ? "الواجهة" : "Interface",
-      items: [{ id: "general", label: generalLabel, icon: Languages }],
+      items: [
+        { id: "language", label: languageLabel, icon: Languages },
+        { id: "appearance", label: appearanceLabel, icon: Palette },
+      ],
     },
     {
       label: isAr ? "البيانات" : "Data",
@@ -222,10 +227,10 @@ export function V2SettingsView({
           <X className="h-4 w-4" aria-hidden="true" />
         </Button>
         <section className="h-full overflow-y-auto p-6 pe-14">
-          {activeTab === "general" && (
+          {activeTab === "language" && (
             <div className="flex flex-col gap-5">
               <h3 className="text-lg font-semibold text-foreground">
-                {generalLabel}
+                {languageLabel}
               </h3>
               <div className="v2-inset flex flex-wrap items-center justify-between gap-4 p-4">
                 <div>
@@ -250,10 +255,18 @@ export function V2SettingsView({
                   ]}
                 />
               </div>
+            </div>
+          )}
+
+          {activeTab === "appearance" && (
+            <div className="flex flex-col gap-5">
+              <h3 className="text-lg font-semibold text-foreground">
+                {appearanceLabel}
+              </h3>
               <div className="v2-inset flex flex-wrap items-center justify-between gap-4 p-4">
                 <div>
                   <h4 className="text-sm font-medium text-foreground">
-                    {isAr ? "المظهر" : "Appearance"}
+                    {isAr ? "الوضع" : "Theme"}
                   </h4>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {isAr
@@ -262,7 +275,7 @@ export function V2SettingsView({
                   </p>
                 </div>
                 <V2Segmented
-                  label={isAr ? "المظهر" : "Appearance"}
+                  label={isAr ? "الوضع" : "Theme"}
                   value={colorMode}
                   onChange={onChangeColorMode}
                   options={[
@@ -278,8 +291,8 @@ export function V2SettingsView({
                   </h4>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {isAr
-                      ? "خلفية الصفحة الرئيسية. تتبع إعداد ويندوز حتى تختار هنا."
-                      : "Home page background. Follows Windows until you choose here."}
+                      ? "خلفية الصفحة الرئيسية. اختر «ثابتة» لو تفضّلها بدون حركة."
+                      : "Home page background. Choose Still if you prefer no motion."}
                   </p>
                 </div>
                 <V2Segmented
